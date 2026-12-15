@@ -2839,7 +2839,7 @@ function loanPanel(r, d) {
   var dateIn = function (id, v) { return '<input class="i" type="date" id="' + id + '" value="' + (v || B.today) + '">'; };
   var act = '';
   // งานบุคคล: เลขที่บันทึก 1 จาก Lesspaper
-  if (hr) act += '<div class="la" id="mrBox"' + (mr.no ? ' style="display:none"' : '') + '><div class="lt">เลขที่บันทึกเสนอมหาวิทยาลัย (จาก Lesspaper)</div><label class="f">เลขที่<input class="i" id="mrNo" value="' + esc(mr.no || '') + '" placeholder="อว 64.2.32/…"></label><label class="f">ลงวันที่' + dateIn('mrDate', mr.date) + '</label><div class="row" style="gap:8px">' + (mr.no ? '<button class="btn s" id="mrCancel">ยกเลิก</button>' : '') + '<button class="btn s p" id="mrSave">บันทึก</button></div></div>';
+  if (hr) act += '<div class="la" id="mrBox"' + (mr.no ? ' style="display:none"' : '') + '><div class="lt">เลขที่บันทึกเสนอมหาวิทยาลัย (จาก Lesspaper)</div><label class="f">เลขที่<input class="i" id="mrNo" value="' + esc(mr.no || '') + '" placeholder="อว 64.2.32/…"></label><label class="f">ลงวันที่' + dateIn('mrDate', mr.date) + '</label><div class="row" style="gap:8px">' + (mr.no ? '<button class="btn s" id="mrCancel">ยกเลิก</button>' : '') + '<button class="btn s p" id="mrSave">บันทึก</button>' + (mr.no ? '<span class="sp"></span><button class="lnk r" id="mrDel" style="margin-right:8px">ลบเลขที่นี้</button>' : '') + '</div></div>';
   // ผู้ขอ: ขอยืม
   if (own && (ls === '' || ls === 'no') && +r.estTotal > 0) act += '<div class="la"><div class="lt">ยืมเงินรองจ่าย ' + money(r.estTotal) + ' บาท</div><div class="note">ยอดเท่ายอดที่อนุมัติ · ระบบสร้างบันทึกขออนุมัติเงินยืมให้</div><button class="btn p s" id="lnBorrow">ขอยืมเงินรองจ่าย</button></div>';
   // พิมพ์บันทึกขอยืม (ผู้ขอ / การเงิน)
@@ -2882,6 +2882,7 @@ function bindLoan(r, d) {
   var on = function (id, fn) { var el = $('#' + id); if (el) el.onclick = function (e) { e.preventDefault(); fn(); }; };
   on('mrEdit', function () { $('#mrBox').style.display = ''; $('#mrNo').focus(); $('#mrNo').select(); });
   on('mrCancel', function () { var m0 = r.memoRef || {}; $('#mrNo').value = m0.no || ''; $('#mrDate').value = m0.date || ''; $('#mrBox').style.display = 'none'; });
+  on('mrDel', function () { if (!confirm('ลบเลขที่บันทึกเสนอมหาวิทยาลัย "' + (r.memoRef || {}).no + '" ออก?')) return; busy(true); call('setMemoRef', r.id, '', 'clear').then(function () { busy(false); toast('ลบเลขที่บันทึกแล้ว'); refresh().then(function () { viewDetail($('#view'), r.id); }); }).catch(function (e) { busy(false); toast(errText(e)); }); });
   on('mrSave', function () { busy(true); call('setMemoRef', r.id, $('#mrNo').value, $('#mrDate').value).then(function () { busy(false); toast('บันทึกเลขที่บันทึกแล้ว'); refresh().then(function () { viewDetail($('#view'), r.id); }); }).catch(function (e) { busy(false); toast(errText(e)); }); });
   on('lnBorrow', function () { if (confirm('ขอยืมเงินรองจ่าย ' + money(r.estTotal) + ' บาท ตามยอดที่อนุมัติ?')) run('borrow', {}, 'ส่งคำขอยืมเงินรองจ่ายแล้ว'); });
   on('lmView', function () { memoModal(r, d, 'loan'); });
