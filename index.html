@@ -1067,6 +1067,13 @@ main{min-width:0;width:100%;box-sizing:border-box}
 .rep .rs-h .req{color:var(--pk);font-style:normal}
 .rep .rs-n{font-size:13.5px;margin:-4px 0 10px}
 .rep .pmode label{border-width:1.5px;border-radius:12px}
+/* v35-46 */
+.sl.x.mid .sl-b{display:flex;flex-direction:column;justify-content:center;padding-bottom:40px}
+.sl.x.mid .x-p{padding-top:0}
+.sl.x .kp.lg td{font-size:30px;padding:18px 0}.sl.x .kp.lg .no{width:72px}
+.x-d p.lg{font-size:28px}
+.sl.x .sl-f{font-size:17px}
+.x-cv.c2{padding-top:0}.x-cv.c2 .x-ag{margin-top:6px}
 </style>
 <script>
 /* ===== ตั้งค่าครั้งเดียว: วางลิงก์ Web app ของ Apps Script (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ' ' ===== */
@@ -3689,14 +3696,21 @@ function slFrame(head, body, foot, n, N, cls) {
 }
 function deckSlides(head, recs, withCover) {
   var S = [], two = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
-  if (withCover) S.push(['<div class="x-cv"><div class="lb">การนำเสนอผลการฝึกอบรม</div><h1>' + esc(head) + '</h1><div class="sub">ศูนย์สัตว์ทดลอง จุฬาลงกรณ์มหาวิทยาลัย</div>' +
-    '<table class="x-ag' + (recs.length > 7 ? ' xs' : recs.length > 4 ? ' sm' : '') + '">' + recs.map(function (r, i) { return '<tr><td class="no">' + two(i) + '</td><td class="nm">' + esc(r.name) + '</td><td>' + esc(r.course) + '</td><td class="un">' + esc(r.unit) + '</td></tr>'; }).join('') + '</table></div>', 'ผู้นำเสนอ ' + recs.length + ' คน']);
+  if (withCover) {
+    /* v35-46: รายชื่อผู้นำเสนอหน้าละไม่เกิน 6 คน */
+    var agRow = function (r, i) { return '<tr><td class="no">' + two(i) + '</td><td class="nm">' + esc(r.name) + '</td><td>' + esc(r.course) + '</td><td class="un">' + esc(r.unit) + '</td></tr>'; };
+    for (var cp = 0, cn = Math.ceil(recs.length / 6) || 1; cp < cn; cp++) {
+      var grpR = recs.slice(cp * 6, cp * 6 + 6), tb = '<table class="x-ag' + (grpR.length > 4 ? ' sm' : '') + '">' + grpR.map(function (r, k) { return agRow(r, cp * 6 + k); }).join('') + '</table>';
+      S.push([cp === 0 ? '<div class="x-cv"><div class="lb">การนำเสนอผลการฝึกอบรม</div><h1>' + esc(head) + '</h1><div class="sub">ศูนย์สัตว์ทดลอง จุฬาลงกรณ์มหาวิทยาลัย</div>' + tb + '</div>'
+        : '<div class="x-cv c2"><h2>รายชื่อผู้นำเสนอ (ต่อ)</h2><i class="u"></i>' + tb + '</div>', 'ผู้นำเสนอ ' + recs.length + ' คน']);
+    }
+  }
   recs.forEach(function (r, i) {
     var rp = r.report || {}, foot = r.name, amt = r.actualTotal != null && r.actualTotal !== '' ? r.actualTotal : r.estTotal, own = rp.presentMode === 'own';
     S.push(['<div class="x-p"><div class="pl">' + (recs.length > 1 ? '<div class="lb">ผู้นำเสนอคนที่ ' + (i + 1) + ' จาก ' + recs.length + '</div>' : '<div class="lb">ผู้นำเสนอ</div>') +
       '<b>' + esc(r.name) + '</b>' + (r.position ? '<span>' + esc(r.position) + '</span>' : '') + '<span>' + esc(r.unit) + '</span></div>' +
       '<div class="pr"><div class="lb">หลักสูตร</div><h1' + (String(r.course).length > 70 ? ' class="sm"' : '') + '>' + esc(r.course) + '</h1><div class="mt">' +
-      '<div><span>วันที่</span>' + slDates(r.startDate, r.endDate) + '</div><div><span>ผู้จัด</span>' + esc(r.organizer || '–') + '</div><div><span>สถานที่</span>' + esc(r.venue || '–') + '</div><div><span>ค่าใช้จ่าย</span>' + nf(amt) + ' บาท</div></div></div></div>', foot]);
+      '<div><span>วันที่</span>' + slDates(r.startDate, r.endDate) + '</div><div><span>ผู้จัด</span>' + esc(r.organizer || '–') + '</div><div><span>สถานที่</span>' + esc(r.venue || '–') + '</div><div><span>ค่าใช้จ่ายประมาณการ</span>' + nf(amt) + ' บาท</div></div></div></div>', foot, 'mid']);
     if (own && rp.ownFile) {
       var src = fileSrc(rp.ownFile), isPdf = /pdf/.test(rp.ownFile.mime || '');
       S.push(['<div class="x-f"><div class="fh"><div><div class="lb">ไฟล์นำเสนอของผู้นำเสนอ</div><b>' + esc(rp.ownFile.name) + '</b></div><a class="op" href="' + esc(rp.ownFile.url) + '" target="_blank" onclick="event.stopPropagation()">เปิดไฟล์เต็มจอ</a></div>' +
@@ -3706,14 +3720,14 @@ function deckSlides(head, recs, withCover) {
     /* ใช้สไลด์ของระบบ: ภาพที่ 1–2 อยู่หน้าสาระสำคัญ ภาพที่ 3–6 อยู่หน้าภาพกิจกรรม */
     var phs = own ? [] : (rp.photos || []).map(function (p) { return p.url; }).concat(rp.photo ? [imgUrl(rp.photo)] : []), pts = bullets(rp.summary), big = pts.length > 5 || pts.join('').length > 360;
     var top = phs.slice(0, 2), rest = phs.slice(2);
-    S.push(['<div class="x-k' + (top.length ? ' two' : '') + '"><div><h2>สาระสำคัญที่ได้รับ</h2><i class="u"></i><table class="kp' + (big ? ' sm' : '') + '">' + pts.map(function (x, j) { return '<tr><td class="no">' + two(j) + '</td><td>' + esc(x) + '</td></tr>'; }).join('') + '</table></div>' +
-      (top.length ? '<div class="ph n' + top.length + '">' + top.map(function (u) { return '<div><img src="' + esc(u) + '" alt=""></div>'; }).join('') + '</div>' : '') + '</div>', foot]);
+    S.push(['<div class="x-k' + (top.length ? ' two' : '') + '"><div><h2>สาระสำคัญที่ได้รับ</h2><i class="u"></i><table class="kp' + (big ? ' sm' : pts.length <= 4 ? ' lg' : '') + '">' + pts.map(function (x, j) { return '<tr><td class="no">' + two(j) + '</td><td>' + esc(x) + '</td></tr>'; }).join('') + '</table></div>' +
+      (top.length ? '<div class="ph n' + top.length + '">' + top.map(function (u) { return '<div><img src="' + esc(u) + '" alt=""></div>'; }).join('') + '</div>' : '') + '</div>', foot, top.length ? '' : 'mid']);
     for (var g = 0, gn = Math.ceil(rest.length / 6); g < gn; g++) { var grp = rest.slice(g * 6, g * 6 + 6);
       S.push(['<div class="x-g"><h2>ภาพกิจกรรม' + (gn > 1 ? ' (' + (g + 1) + '/' + gn + ')' : '') + '</h2><i class="u"></i><div class="pg n' + grp.length + '">' + grp.map(function (u) { return '<div><img src="' + esc(u) + '" alt=""></div>'; }).join('') + '</div></div>', foot]); }
     var plan = bullets(rp.plan);
     if (rp.apply || plan.length) S.push(['<div class="x-d"><h2>การนำความรู้มาพัฒนาศูนย์</h2><i class="u"></i><div class="dc">' +
-      (rp.apply ? '<div><div class="lb">นำมาพัฒนาศูนย์อย่างไร</div><p' + (String(rp.apply).length > 260 ? ' class="sm"' : '') + '>' + esc(rp.apply) + '</p></div>' : '') +
-      (plan.length ? '<div><div class="lb">สิ่งที่จะดำเนินการต่อ</div><table class="kp' + (plan.length > 4 ? ' sm' : '') + '">' + plan.map(function (x, j) { return '<tr><td class="no">' + two(j) + '</td><td>' + esc(x) + '</td></tr>'; }).join('') + '</table></div>' : '') + '</div></div>', foot]);
+      (rp.apply ? '<div><div class="lb">นำมาพัฒนาศูนย์อย่างไร</div><p' + (String(rp.apply).length > 260 ? ' class="sm"' : String(rp.apply).length <= 160 ? ' class="lg"' : '') + '>' + esc(rp.apply) + '</p></div>' : '') +
+      (plan.length ? '<div><div class="lb">สิ่งที่จะดำเนินการต่อ</div><table class="kp' + (plan.length > 4 ? ' sm' : plan.length <= 3 ? ' lg' : '') + '">' + plan.map(function (x, j) { return '<tr><td class="no">' + two(j) + '</td><td>' + esc(x) + '</td></tr>'; }).join('') + '</table></div>' : '') + '</div></div>', foot, 'mid']);
   });
   if (withCover && recs.length > 1) {
     var byU = {}; recs.forEach(function (r) { byU[r.unit] = (byU[r.unit] || 0) + 1; });
