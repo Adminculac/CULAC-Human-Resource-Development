@@ -1127,6 +1127,26 @@ main{min-width:0;width:100%;box-sizing:border-box}
 .ypl.c2{grid-template-columns:1fr 1fr}.ypl.c2>div{padding:4px 0 4px 36px}.ypl.c2 i{font-size:16px;top:4px}.ypl.c2 b{font-size:16px}.ypl.c2 span{font-size:13px}
 .ypl.c3{grid-template-columns:1fr 1fr 1fr}.ypl.c3>div{padding:3px 0 3px 30px}.ypl.c3 i{font-size:14px;top:3px}.ypl.c3 b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ypl.nm>div{padding-top:5px;padding-bottom:5px}.ypl.nm i{top:5px}
+.sl.y.pdfp .pld{font-size:24px;font-weight:700;color:#0E9BD8}
+
+/* v35-49 ลักษณะการเดินทาง / หมู่คณะ */
+.trip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 6px}
+.trip button{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;cursor:pointer;font:inherit;color:var(--ink)}
+.trip button .rd{width:18px;height:18px;border-radius:50%;border:2px solid #B9A3B2;flex:none;margin-top:2px;box-sizing:border-box}
+.trip button.on{border-color:var(--pk);background:var(--soft)}.trip button.on .rd{border:5px solid var(--pk)}
+.trip button b{display:block;font-size:15px;color:var(--plum)}.trip button span{font-size:13px;color:var(--plum)}
+.gq{font-weight:700;color:var(--plum);font-size:14.5px;margin:16px 0 6px}.gq i{color:var(--pk);font-style:normal}
+.gtb{width:100%;border-collapse:collapse;font-size:14px}.gtb th{text-align:left;color:var(--plum);font-size:13px;padding:8px;border-bottom:1.5px solid var(--plum);background:#FBF6F9;white-space:nowrap}
+.gtb td{padding:7px 8px;border-bottom:1px solid #EADBE4;vertical-align:top;color:var(--ink)}.gtb tbody tr:nth-child(even) td{background:#EEF6FC}
+.gtb .n{text-align:right;white-space:nowrap}.gtb select.i{padding:4px 8px;font-size:13.5px;min-width:110px}.gtb .x{margin:0}
+.gtb input.i{width:100px;text-align:right}.gtb tr.gt td{background:var(--soft2)!important;font-weight:700;color:var(--pkd);font-size:15px;border-bottom:0}
+.gcap{color:#0B4F75;font-weight:700}.gcalc{font-size:12.5px;color:#0B4F75;margin-top:2px;line-height:1.5;white-space:normal}.gtb td.gc3{min-width:150px}.gok{color:var(--ok);font-weight:700;white-space:nowrap}.gbad{color:var(--bad);font-weight:700;white-space:nowrap}
+.gtb input.i.over{border-color:var(--bad);background:var(--badt)}
+.rkro{border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;font-weight:700;color:var(--plum);background:#FBF8FA}.rkro span{display:block;font-weight:400;font-size:12.5px;color:var(--plum)}.rkro.bad{color:var(--bad);border-color:#F2C4C4;background:var(--badt)}.rkro.bad span{color:var(--bad)}
+.ghint{font-size:13px;color:var(--plum);margin-top:6px}.gsp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.gsp select.i{max-width:300px}.gsp input.i{max-width:260px}
+.gmsg{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:10px;background:var(--badt);color:var(--bad);font-weight:700;font-size:13.5px}
+.gwrap{overflow-x:auto}.gtb th.n{white-space:normal;line-height:1.3}
+@media(max-width:700px){.trip{grid-template-columns:1fr}}
 </style>
 <script>
 /* ===== ตั้งค่าครั้งเดียว: วางลิงก์ Web app ของ Apps Script (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ' ' ===== */
@@ -1383,7 +1403,75 @@ var CORE = (function () {
   function membersOf(r) { return (Array.isArray(r && r.members) ? r.members : []).filter(function (m) { return m && m.email; }); }
   function memberOf(r, email) { email = lc(email); return membersOf(r).some(function (m) { return lc(m.email) === email; }); }
   function memberReq(r, m) { var x = {}; Object.keys(r).forEach(function (k) { x[k] = r[k]; }); x.email = m.email; x.name = m.name; x.position = m.position; x.rank = m.rank; x.costs = m.costs || {}; x.extras = m.extras || []; x.travelMode = 'ride'; x.carKm = ''; x.members = []; return x; }
+
+  /* v35-49 เดินทางเป็นหมู่คณะ: ผู้ขอกรอกยอดรวมทั้งหมู่คณะ ระบบคำนวณเพดานเอง
+     ประกาศจุฬาฯ ข้อ 38: เดินทางตั้งแต่สองคนขึ้นไปให้พักรวมกันอย่างน้อยสองคนต่อหนึ่งห้อง เว้นแต่หัวหน้าส่วนงาน
+     หรือไม่เหมาะสมจะพักรวมกันหรือมีเหตุจำเป็นที่ไม่อาจพักรวมกับผู้อื่นได้ ให้เบิกไม่เกินอัตราค่าห้องพักคนเดียว
+     ข้อ 43 (1): อัตราค่าห้องพักคนเดียว / ห้องพักคู่ ต่อคน วันละ ตามระดับตำแหน่ง */
+  var SINGLE_WHY = { health: 'มีเหตุด้านสุขภาพ', full: 'ที่พักไม่มีห้องพักคู่ว่าง', unfit: 'ไม่เหมาะสมจะพักรวมกัน', other: 'อื่น ๆ' };
+  var GC_KEYS = ['reg', 'lodge', 'allow', 'fare', 'other'];
+  function isGroupTrip(r) { return !!r && r.tripMode === 'group'; }
+  function genderOf(p) {
+    var g = String((p && p.gender) || '').toUpperCase(); if (g === 'M' || g === 'F') return g;
+    var n = String((p && p.name) || '').replace(/^\s+/, '');
+    if (/^(นางสาว|นาง|น\.ส\.|Mrs|Ms|Miss)/i.test(n)) return 'F';
+    if (/^(นาย|Mr)/i.test(n)) return 'M';
+    return '';
+  }
+  function roomExempt(s) { return (Array.isArray(s && s.roomExempt) ? s.roomExempt : [s && s.directorEmail]).map(lc).filter(Boolean); }
+  function groupCalc(r, s) {
+    var ex = roomExempt(s), sp = {}, abroad = r.area === 'abroad', tv = travelCalc(r, s);
+    (Array.isArray(r.singleReq) ? r.singleReq : []).forEach(function (x) { if (x && x.email) sp[lc(x.email)] = x; });
+    var P = [{ email: lc(r.email), name: r.name, position: r.position, rank: r.rank, gender: r.gender, lead: true }].concat(membersOf(r).map(function (m) { return { email: lc(m.email), name: m.name, position: m.position, rank: m.rank, gender: m.gender }; }));
+    P.forEach(function (p) {
+      var q = { rank: p.rank, area: r.area, countryGroup: r.countryGroup, region: r.region, room: 'D' };
+      var rD = capFor('lodge', q, s); q.room = 'S'; var rS = capFor('lodge', q, s);
+      p.rS = rS; p.rD = abroad ? rS : rD; p.rA = capFor('allow', q, s); p.g = genderOf(p);
+      p.ex = ex.indexOf(p.email) >= 0; p.sp = !p.ex && !!sp[p.email];
+      p.why = p.ex ? 'ex' : p.sp ? 'sp' : ''; p.room = (abroad || p.ex || p.sp) ? 'S' : 'D';
+      if (!p.rank) { p.rD = p.rS = p.rA = null; } /* v35-50 ยังไม่ได้กำหนดระดับ: ไม่คิดอัตรา */
+    });
+    if (!abroad) ['M', 'F', ''].forEach(function (g) {
+      var b = P.filter(function (p) { return p.room === 'D' && p.g === g; });
+      if (b.length % 2 === 1) {
+        var pick = b.slice().sort(function (a, c) { return (num(a.rS) - num(c.rS)) || ((num(a.rS) - num(a.rD)) - (num(c.rS) - num(c.rD))); })[0];
+        pick.room = 'S'; pick.why = 'left';
+      }
+    });
+    var nights = tv ? tv.nights : 0, days = tv ? tv.days : 0, night = 0, allowDay = 0, miss = [];
+    P.forEach(function (p) { var rr = p.room === 'S' ? p.rS : p.rD; if (p.rank && (rr == null || p.rA == null)) miss.push(p.name); night += num(rr); allowDay += num(p.rA); });
+    var cnt = function (f) { return P.filter(f).length; };
+    return { people: P, travel: tv, abroad: abroad, nights: nights, days: days, lodgeNight: night, allowDay: allowDay,
+      lodgeCap: Math.round(night * nights * 100) / 100, allowCap: Math.round(allowDay * days * 100) / 100,
+      nD: cnt(function (p) { return p.room === 'D'; }), nS: cnt(function (p) { return p.room === 'S'; }), nEx: cnt(function (p) { return p.why === 'ex'; }), nSp: cnt(function (p) { return p.why === 'sp'; }), nLeft: cnt(function (p) { return p.why === 'left'; }),
+      noGender: P.filter(function (p) { return !p.g; }).map(function (p) { return p.name; }), missing: miss };
+  }
+  function checkGroup(r, s) {
+    var out = { lines: [], total: 0, errors: [], warnings: [], group: true, gcost: true };
+    var G = groupCalc(r, s), keys = allowedItems(r), gc = r.gcosts || {};
+    out.travel = G.travel;
+    GC_KEYS.forEach(function (k) {
+      if (keys.indexOf(k) < 0) return;
+      var it = COST_ITEMS[k], c = gc[k] || {}, amt = Math.round(num(c.amount) * 100) / 100, cl = it.c.split(' / ');
+      var line = { key: k, label: it.t, clause: (r.area === 'abroad' ? cl[cl.length - 1] : cl[0]), unit: it.u, cap: 'actual', rate: 0, qty: 0, amount: amt, note: String(c.note || ''), ok: true, msg: '', group: true };
+      if (k === 'lodge' || k === 'allow') {
+        var cap = k === 'lodge' ? G.lodgeCap : G.allowCap; line.cap = cap; line.gcap = cap; line.qty = k === 'lodge' ? G.nights : G.days;
+        if (G.missing.length) { line.ok = false; line.msg = 'ไม่มีอัตราสำหรับระดับตำแหน่งของ ' + G.missing.join(', '); out.errors.push(it.t + ': ' + line.msg + ' ต้องเสนออธิการบดีพิจารณาเป็นรายกรณี'); }
+        else if (amt > cap + 0.004) {
+          line.ok = false; line.over = Math.round((amt - cap) * 100) / 100; line.msg = 'เกินสิทธิ์ ' + money(line.over) + ' บาท';
+          out.errors.push(it.t + 'รวม ' + money(amt) + ' บาท เกินสิทธิ์เบิกรวมของหมู่คณะ ' + money(cap) + ' บาท กรุณาปรับยอดให้ไม่เกิน ' + money(cap) + ' บาท');
+        }
+      }
+      out.lines.push(line); out.total += amt;
+    });
+    out.total = Math.round(out.total * 100) / 100;
+    if (!G.abroad && keys.indexOf('lodge') >= 0 && G.noGender.length) out.warnings.push('ระบบไม่ทราบเพศของ ' + G.noGender.join(', ') + ' จึงจับคู่ห้องพักกันเอง โปรดแจ้งผู้ดูแลระบบให้ระบุเพศในข้อมูลบุคลากร');
+    out.persons = G.people.map(function (p) { return { email: p.email, name: p.name, position: p.position, rank: p.rank, lead: !!p.lead, gender: p.g, rD: p.rD, rS: p.rS, rA: p.rA, room: p.room, why: p.why, total: null, lines: [] }; });
+    out.gc = { nights: G.nights, days: G.days, nD: G.nD, nS: G.nS, nEx: G.nEx, nSp: G.nSp, nLeft: G.nLeft, lodgeNight: G.lodgeNight, allowDay: G.allowDay, lodgeCap: G.lodgeCap, allowCap: G.allowCap, abroad: G.abroad, n: G.people.length };
+    return out;
+  }
   function checkCosts(r, s) {
+    if (isGroupTrip(r)) return checkGroup(r, s);
     var base = checkCosts1(r, s), ms = membersOf(r);
     if (!ms.length) return base;
     var agg = {}, order = [], persons = [{ email: r.email, name: r.name, position: r.position, rank: r.rank, lead: true, lines: base.lines, total: base.total }];
@@ -1510,7 +1598,7 @@ var CORE = (function () {
   function validate(store, r, today) {
     var s = store.settings(); var e = [];
     function need(v, label) { if (v == null || String(v).trim() === '' || (Array.isArray(v) && !v.length)) e.push('กรุณาระบุ' + label); }
-    need(r.name, 'ชื่อ–สกุล'); need(r.position, 'ตำแหน่ง'); need(r.unit, 'ฝ่ายงาน'); need(r.rank, 'ระดับตำแหน่งสำหรับอัตราค่าใช้จ่าย');
+    need(r.name, 'ชื่อ–สกุล'); need(r.position, 'ตำแหน่ง'); need(r.unit, 'ฝ่ายงาน'); if (!r.rank) e.push('ยังไม่ได้กำหนดระดับตำแหน่งของท่านในข้อมูลบุคลากร โปรดแจ้งผู้ดูแลระบบ');
     need(r.course, 'ชื่อหลักสูตร'); need(r.organizer, 'หน่วยงานผู้จัด'); need(r.startDate, 'วันที่เริ่มฝึกอบรม'); need(r.endDate, 'วันที่สิ้นสุดการฝึกอบรม');
     need(r.venue, 'สถานที่'); need(r.mode, 'รูปแบบการฝึกอบรม'); need(r.area, 'พื้นที่ (ในประเทศ/ต่างประเทศ)'); need(r.type, 'ประเภทการฝึกอบรม');
     if (r.area === 'abroad') { need(r.country, 'ประเทศ'); need(r.countryGroup, 'กลุ่มประเทศตามบัญชีแนบท้าย'); need(r.region, 'ภูมิภาค (ข้อ 49)'); }
@@ -1542,10 +1630,17 @@ var CORE = (function () {
     var cs = r.costs || {};
     var tvv = travelCalc(r, s);
     if (r.payMode === 'B' && tvv && !tvv.nights) e.push('เลือกค่าที่พัก แต่เวลาเดินทางไม่มีการพักแรม โปรดตรวจสอบวันเวลาเดินทาง หรือเลือก “ไม่พักแรม”');
-    if (r.payMode === 'B' && tvv && tvv.nights && !num((cs.lodge || {}).rate)) e.push('กรุณาระบุราคาห้องพักจริงต่อคืน');
+    if (r.payMode === 'B' && tvv && tvv.nights && !isGroupTrip(r) && !num((cs.lodge || {}).rate)) e.push('กรุณาระบุราคาห้องพักจริงต่อคืน');
+    if (!r.tripMode && !membersOf(r).length) e.push('กรุณาเลือกลักษณะการเดินทาง (เดินทางโดยลำพัง หรือเดินทางเป็นหมู่คณะ)');
+    if (isGroupTrip(r)) {
+      if (!membersOf(r).length) e.push('กรุณาเพิ่มผู้เดินทางร่วมหมู่คณะอย่างน้อย 1 คน');
+      var gcs = r.gcosts || {};
+      if (allowedItems(r).indexOf('lodge') >= 0 && tvv && tvv.nights && !(num((gcs.lodge || {}).amount) > 0)) e.push('กรุณาระบุยอดรวมค่าที่พักทั้งหมู่คณะ');
+      (Array.isArray(r.singleReq) ? r.singleReq : []).forEach(function (x) { if (!x || !x.email) return; if (!SINGLE_WHY[x.reason]) e.push('กรุณาเลือกเหตุจำเป็นที่ต้องพักห้องคนเดียว'); else if ((x.reason === 'unfit' || x.reason === 'other') && !String(x.note || '').trim()) e.push('กรุณาระบุเหตุผลที่ต้องพักห้องคนเดียว'); });
+    }
     if (r.endDate && r.meetingPick) { var ea = meetingAfter(r.endDate, s, today); if (r.meetingPick < ea) e.push('เดือนที่นำเสนอต่อที่ประชุมศูนย์ต้องอยู่หลังวันสิ้นสุดการฝึกอบรม'); }
     if (r.payMode === 'B' && r.area !== 'abroad') need(r.room, 'ประเภทห้องพัก');
-    if (r.payMode === 'B' && r.area !== 'abroad' && r.room === 'S') {
+    if (r.payMode === 'B' && r.area !== 'abroad' && r.room === 'S' && !isGroupTrip(r)) {
       if (!r.roomShare) e.push('กรุณาระบุว่าเดินทางคนเดียวหรือเดินทางร่วมกับผู้อื่น (ข้อ 38)');
       else if (r.roomShare === 'group') need(r.roomReason, 'เหตุจำเป็นที่ต้องพักห้องคนเดียว (ข้อ 38 กรณีเดินทางร่วมกันให้พักห้องคู่)');
     }
@@ -2284,7 +2379,7 @@ var CORE = (function () {
 
   return {
     API: API, membersOf: membersOf, memberOf: memberOf, UNITS: UNITS, normUnit: normUnit, budgetTotal: budgetTotal, STATUS: STATUS, STEP_TITLE: STEP_TITLE, TYPES: TYPES, RANKS: RANKS, COST_ITEMS: COST_ITEMS, REGIONS: REGIONS, COUNTRY_GROUPS: COUNTRY_GROUPS,
-    DEFAULT_RATES: DEFAULT_RATES, defaultSettings: defaultSettings, checkCosts: checkCosts, capFor: capFor, allowedItems: allowedItems,
+    DEFAULT_RATES: DEFAULT_RATES, defaultSettings: defaultSettings, checkCosts: checkCosts, capFor: capFor, isGroupTrip: isGroupTrip, genderOf: genderOf, roomExempt: roomExempt, SINGLE_WHY: SINGLE_WHY, allowedItems: allowedItems,
     meetingAfter: meetingAfter, meetingRounds: meetingRounds, travelCalc: travelCalc, travelText: travelText, meetingLabel: meetingLabel, thDate: thDate, thDateLong: thDateLong, money: money, num: num, addDays: addDays, diffDays: diffDays, fyOf: fyOf,
     rankOf: rankOf, needTravel: needTravel, setNow: function (f) { _now = f; }, TH_MONTH: TH_MONTH, MEETING_MONTHS: MEETING_MONTHS
   };
@@ -2594,7 +2689,7 @@ function blankForm() {
   var u = B.user;
   return { name: u.name, position: u.position, unit: u.unit, rank: u.rank || '', course: '', coursePurpose: '', duty: lastDuty(u.email), joinPurpose: '', organizer: '', startDate: '', endDate: '', venue: '', mode: 'onsite', area: 'dom', country: '', countryGroup: '', region: '',
     type: '1', quotaReason: '', assignedBy: '', lateReason: '', develop: '', transferMethods: ['meeting'], meetingPick: '',
-    costCase: '', payMode: '', room: 'S', vehicle: 'car', regIncludes: [], costs: {}, extras: [], payMethod: '', fundSource: 'dev', substitute: '', attachments: '' };
+    tripMode: '', gcosts: {}, singleReq: [], costCase: '', payMode: '', room: 'S', vehicle: 'car', regIncludes: [], costs: {}, extras: [], payMethod: '', fundSource: 'dev', substitute: '', attachments: '' };
 }
 var OUTPUTS = [['sop', 'ปรับปรุงขั้นตอนการปฏิบัติงาน (SOP)'], ['manual', 'จัดทำคู่มือ/สื่อความรู้'], ['system', 'พัฒนาระบบหรือเครื่องมือ'], ['policy', 'ข้อเสนอเชิงนโยบายต่อผู้บริหาร'], ['other', 'อื่น ๆ']];
 var TMETHODS = [['meeting', 'นำเสนอในที่ประชุมศูนย์'], ['session', 'จัดกิจกรรมถ่ายทอดความรู้'], ['media', 'จัดทำสื่อ/คู่มือเผยแพร่']];
@@ -2619,11 +2714,14 @@ function nf(n) { return money(n).replace(/\.00$/, ''); }
 
 /* เงื่อนไขการเบิกตามหมวด 7 — แสดงอัตราของผู้ขอในตัวเลือก */
 function costCases(f) {
+  if (f.tripMode === 'group' && f.area !== 'abroad') return [['dBG', 'ค่าที่พักตามจ่ายจริง + ค่าเบี้ยเลี้ยง (พักรวมตามข้อ 38)'], ['dN', 'ไม่พักแรม / มีที่พักให้แล้ว — เบิกเฉพาะค่าเบี้ยเลี้ยง'], ['X', 'ไม่เบิกค่าที่พักและค่าเบี้ยเลี้ยง (อบรมในกรุงเทพฯ / ออนไลน์)']];
   if (f.area === 'abroad') return [['aB', 'ค่าที่พักตามจ่ายจริง + ค่าเบี้ยเลี้ยง'], ['aN', 'มีที่พักให้แล้ว — เบิกเฉพาะค่าเบี้ยเลี้ยง'], ['X', 'ไม่เบิกค่าที่พักและค่าเบี้ยเลี้ยง']];
   return [['dBS', 'ค่าที่พักตามจ่ายจริง ห้องพักคนเดียว + ค่าเบี้ยเลี้ยง'], ['dBD', 'ค่าที่พักตามจ่ายจริง ห้องพักคู่ + ค่าเบี้ยเลี้ยง'], ['dN', 'ไม่พักแรม / มีที่พักให้แล้ว — เบิกเฉพาะค่าเบี้ยเลี้ยง'], ['X', 'ไม่เบิกค่าที่พักและค่าเบี้ยเลี้ยง (อบรมในกรุงเทพฯ / ออนไลน์)']];
 }
 function applyCase(f) {
-  var m = { dA: ['A', 'S'], dBS: ['B', 'S'], dBD: ['B', 'D'], dN: ['N', 'S'], aA: ['A', 'S'], aB: ['B', 'S'], aN: ['N', 'S'], X: ['X', 'S'] }[f.costCase];
+  if (f.tripMode === 'group' && (f.costCase === 'dBS' || f.costCase === 'dBD')) f.costCase = 'dBG';
+  if (f.tripMode !== 'group' && f.costCase === 'dBG') f.costCase = '';
+  var m = { dA: ['A', 'S'], dBS: ['B', 'S'], dBD: ['B', 'D'], dBG: ['B', 'D'], dN: ['N', 'S'], aA: ['A', 'S'], aB: ['B', 'S'], aN: ['N', 'S'], X: ['X', 'S'] }[f.costCase];
   if (f.costCase && ((f.area === 'abroad') !== (f.costCase.charAt(0) === 'a')) && f.costCase !== 'X') { f.costCase = ''; m = null; }
   f.payMode = m ? m[0] : ''; f.room = m ? m[1] : 'S';
 }
@@ -2673,7 +2771,7 @@ function viewForm(v) {
   v.innerHTML = h;
   bindForm(v);
   $('#bPrev').onclick = function () { wzShow(WZ - 1); };
-  $('#bNext').onclick = function () { wzShow(WZ + 1); };
+  $('#bNext').onclick = function () { if (WZ === 2) { var fm = $('#fm'); if (fm) readForm(fm); var tb = tripBlock(FORM); if (tb) { toast(tb); return; } } wzShow(WZ + 1); };
   $('#bPrint').onclick = printDraft;
   $('#bBackF').onclick = function () { if (WZ > 0) wzShow(WZ - 1); else go('home'); };
   $$('#wz div').forEach(function (d) { d.onclick = function () { wzShow(+d.dataset.w); }; });
@@ -2709,11 +2807,18 @@ function readForm(root) {
   f.costs = f.costs || {}; var allowed = C.allowedItems(f);
   Object.keys(f.costs).forEach(function (k) { if (allowed.indexOf(k) < 0 || (['reg', 'lump', 'lodge', 'allow'].indexOf(k) < 0 && (f.extras || []).indexOf(k) < 0)) delete f.costs[k]; });
   $$('[data-ck]', root).forEach(function (el) { var k = el.dataset.ck, p = el.dataset.cp; f.costs[k] = f.costs[k] || {}; f.costs[k][p] = el.value; });
-  var rkEl = $('[name="rank"]', root); if (rkEl) f.rank = rkEl.value;
+  if (!f.status || f.status === 'DRAFT' || f.status === 'RETURNED') f.rank = (B.user && B.user.rank) || ''; /* v35-50 ระดับจากข้อมูลบุคลากร */
+  (f.members || []).forEach(function (m) { var x = (B.staffNames || []).filter(function (y) { return lc(y.email) === lc(m.email); })[0]; if (x) { m.rank = x.rank || ''; m.gender = x.gender || ''; } });
   f.members = f.members || [];
   $$('[data-mrank]', root).forEach(function (el) { var m = f.members[+el.dataset.mrank]; if (m) m.rank = el.value; });
   $$('[data-mi]', root).forEach(function (el) { var m = f.members[+el.dataset.mi]; if (!m) return; m.costs = m.costs || {}; var k = el.dataset.mk; m.costs[k] = m.costs[k] || {}; m.costs[k][el.dataset.mp] = el.value; });
   var rsEl = $('[name="roomShare"]:checked', root); if (rsEl) f.roomShare = rsEl.value;
+  if (f.tripMode === 'solo') { f.members = []; f.singleReq = []; if (f.payMode === 'B' && f.room === 'S') f.roomShare = 'alone'; }
+  if (f.tripMode === 'group') {
+    f.gender = (B.user && B.user.gender) || f.gender || ''; f.gcosts = f.gcosts || {};
+    $$('[data-gk]', root).forEach(function (el) { var k = el.dataset.gk; f.gcosts[k] = f.gcosts[k] || {}; f.gcosts[k][el.dataset.gp || 'amount'] = el.value; });
+    var sq = []; $$('[data-sq]', root).forEach(function (row) { var e = $('[data-sqe]', row), w = $('[data-sqw]', row), n = $('[data-sqn]', row); sq.push({ email: e ? e.value : '', reason: w ? w.value : '', note: n ? n.value.trim() : '' }); }); if (f._sqDel != null) { sq.splice(f._sqDel, 1); delete f._sqDel; } if (f._sqAdd) { sq.push({ email: '', reason: '', note: '' }); delete f._sqAdd; } if ($('#gSpBox', root)) f.singleReq = sq;
+  }
   ['departAt', 'returnAt'].forEach(function (n) { var el = $('[name="' + n + '"]', root); if (el) f[n] = el.value; });
   ['travelMode', 'carKm', 'driverName'].forEach(function (n) { var el = $('[name="' + n + '"]', root); if (el) f[n] = el.value.trim(); });
   applyTravel(f);
@@ -2732,10 +2837,11 @@ function autoQty(f) {
 function dtTh(v) { if (!v) return ''; return C.thDate(String(v).slice(0, 10)) + ' ' + String(v).slice(11, 16) + ' น.'; }
 function drawCostBox(root) {
   var f = FORM, s = B.settings; autoQty(f); applyTravel(f);
+  if (f.tripMode === 'group' || f.tripMode === 'solo' || !(f.members || []).length) { drawCostBox49(root); return; }
   var ccAll = C.checkCosts(f, s), cc = C.checkCosts(Object.assign({}, f, { members: [] }), s), L = {}; cc.lines.forEach(function (l) { L[l.key] = l; });
   var c = function (k) { return (f.costs || {})[k] || {}; };
   var rk = f.rank ? C.rankOf(f.rank) : null;
-  var h = '<div class="grid g2"><div>' + fld('ระดับตำแหน่งของผู้ขอ', '<select class="i" name="rank"><option value="">— เลือกระดับ —</option>' + opt(B.ranks.map(function (r) { return [r.k, r.s || r.t]; }), f.rank) + '</select>', 1) + '</div><div>' +
+  var h = '<div class="grid g2"><div>' + fld('ระดับตำแหน่งของผู้ขอ', rankRO(f.rank)) + '</div><div>' +
     fld('ค่าที่พักและค่าเบี้ยเลี้ยง', '<select class="i" name="costCase"><option value="">— เลือก —</option>' + opt(costCases(f), f.costCase) + '</select>', 1) + '</div></div>';
   var tv = C.travelCalc(f, s);
   if (f.costCase && f.costCase !== 'X') {
@@ -2767,6 +2873,160 @@ function drawCostBox(root) {
   h += '</div><div class="row" style="margin-top:8px"><select class="i" id="addExtra" style="max-width:340px"><option value="">+ เพิ่มค่าเดินทาง / ค่าใช้จ่ายอื่น</option>' + opt(avail.map(function (o) { return [o[0], o[1].replace(/ \(.*\)$/, '')]; }), '') + '</select><span class="sp"></span><div class="ctot">รวม <b id="costTotal">' + money(cc.total) + '</b> บาท</div></div>';
   h += membersHtml(f, ccAll);
   $('#costBox', root).innerHTML = h;
+}
+function drawCostBoxSolo(root) {
+  var f = FORM, s = B.settings; autoQty(f); applyTravel(f);
+  var ccAll = C.checkCosts(f, s), cc = C.checkCosts(Object.assign({}, f, { members: [] }), s), L = {}; cc.lines.forEach(function (l) { L[l.key] = l; });
+  var c = function (k) { return (f.costs || {})[k] || {}; };
+  var rk = f.rank ? C.rankOf(f.rank) : null;
+  var h = '<div class="grid g2"><div>' + fld('ระดับตำแหน่งของผู้ขอ', rankRO(f.rank)) + '</div><div>' +
+    fld('ค่าที่พักและค่าเบี้ยเลี้ยง', '<select class="i" name="costCase"><option value="">— เลือก —</option>' + opt(costCases(f), f.costCase) + '</select>', 1) + '</div></div>';
+  var tv = C.travelCalc(f, s);
+  if (f.costCase && f.costCase !== 'X') {
+    h += '<div class="grid g2"><div>' + fld('ออกเดินทาง (วัน–เวลา)', '<input class="i" type="datetime-local" name="departAt" value="' + esc(f.departAt || '') + '">', 1) + '</div><div>' + fld('กลับถึง (วัน–เวลา)', '<input class="i" type="datetime-local" name="returnAt" value="' + esc(f.returnAt || '') + '">', 1) + '</div></div>';
+    if (f.costCase === 'dBS' && f.tripMode !== 'solo') h += fld('การเดินทาง (ข้อ 38)', '<div>' + radios('roomShare', [['alone', 'เดินทางไปคนเดียว'], ['group', 'เดินทางร่วมกับผู้อื่น แต่มีเหตุจำเป็นต้องพักห้องคนเดียว']], f.roomShare) + '</div>', 1) + (f.roomShare === 'group' ? fld('เหตุจำเป็นที่ต้องพักห้องคนเดียว', '<input class="i" name="roomReason" value="' + esc(f.roomReason || '') + '">', 1) : '');
+    if (tv) h += '<div class="tvsum">เดินทางรวม <b>' + esc(C.travelText(tv)) + '</b> → ค่าเบี้ยเลี้ยง <b>' + half(tv.days) + ' วัน</b>' + (tv.nights ? ' · ที่พัก <b>' + tv.nights + ' คืน</b>' : ' · ไม่พักแรม') + '<span class="tvr">' + (tv.method === 'calendar' ? 'นับตามวันที่เดินทางจริง' : (tv.overnight ? '24 ชม. = 1 วัน · เศษเกิน 12 ชม. = 1 วัน' : 'ไม่พักแรม: เกิน 12 ชม. = 1 วัน · เกิน 6 ชม. = ½ วัน')) + '</span></div>';
+  }
+  if (rk && f.costCase && f.costCase !== 'X') {
+    var rl = '';
+    if (L.lump) rl += rateLine('ค่าที่พักเหมาจ่าย (รวมเบี้ยเลี้ยง)', L.lump.cap == null ? 'ไม่มีอัตรา' : nf(L.lump.cap) + ' บาท/วัน');
+    if (L.lodge) rl += rateLine('ค่าที่พัก' + (f.area === 'abroad' ? '' : f.room === 'D' ? ' ห้องพักคู่' : ' ห้องพักคนเดียว'), L.lodge.cap == null ? 'ไม่มีอัตรา' : 'ไม่เกิน ' + nf(L.lodge.cap) + ' บาท/' + (f.area === 'abroad' ? 'วัน' : 'คืน'));
+    if (L.allow) rl += rateLine('ค่าเบี้ยเลี้ยง', L.allow.cap == null ? 'ไม่มีอัตรา' : nf(L.allow.cap) + ' บาท/วัน');
+    h += '<div class="rates"><div class="rh">อัตราที่เบิกได้ · ' + esc(rk.s || rk.t) + (f.area === 'abroad' && f.countryGroup ? ' · ประเทศกลุ่มที่ ' + esc(f.countryGroup) : '') + '</div>' + rl + '</div>';
+  }
+  h += travelHtml(f);
+  h += '<div class="clist">';
+  h += costRow('ค่าลงทะเบียน', cIn('reg', 'amount', c('reg').amount, 'ตามจ่ายจริง', 120) + ' บาท', L.reg ? L.reg.amount : 0, '', 'reg');
+  if (L.lump && L.lump.cap != null) h += costRow('ค่าที่พักเหมาจ่าย', nf(L.lump.cap) + ' บาท × ' + cIn('lump', 'qty', c('lump').qty, '', 50) + ' วัน', L.lump.amount, '', 'lump');
+  if (L.lodge && L.lodge.cap != null) h += costRow('ค่าที่พัก', 'ราคาห้องจริง ' + cIn('lodge', 'rate', L.lodge.asked || c('lodge').rate || '', nf(L.lodge.cap), 80) + ' บาท × ' + cIn('lodge', 'qty', c('lodge').qty, '', 45) + ' คืน', L.lodge.amount, L.lodge.capped ? 'เกินอัตรา เบิกได้ ' + nf(L.lodge.cap) + ' บาท/คืน' : '', 'lodge', 1);
+  if (L.allow && L.allow.cap != null) h += costRow('ค่าเบี้ยเลี้ยง', nf(L.allow.cap) + ' บาท × ' + (tv ? '<b>' + half(L.allow.qty) + '</b>' : '–') + ' วัน', L.allow.amount, '', 'allow');
+  (f.extras || []).forEach(function (k) {
+    var l = L[k]; if (!l) return;
+    if (k === 'transfer') h += costRow('ค่าพาหนะไป–กลับ สถานี/สนามบิน', cIn(k, 'rate', l.asked || c(k).rate || '', 'ไม่เกิน 500', 80) + ' บาท × ' + cIn(k, 'qty', c(k).qty, '', 45) + ' เที่ยว', l.amount, l.capped ? 'เกินอัตรา เบิกได้ ' + nf(l.cap) + ' บาท/เที่ยว' : '', k, 1);
+    else if (k === 'car' && f.travelMode === 'own') h += costRow('ค่าพาหนะรถยนต์ส่วนตัว (ขับเอง)', l.cap + ' บาท × <b>' + nf(+c(k).qty || 0) + '</b> กม. ไป–กลับ', l.amount, '', k);
+    else if (k === 'car') h += costRow('พาหนะส่วนตัว (' + (f.vehicle === 'moto' ? 'จักรยานยนต์' : 'รถยนต์') + ')', l.cap + ' บาท × ' + cIn(k, 'qty', c(k).qty, '', 60) + ' กม.', l.amount, '', k, 1);
+    else h += costRow(esc(l.label), cIn(k, 'amount', c(k).amount, 'ตามจ่ายจริง', 110) + ' บาท' + (k === 'other' ? ' <input class="i" data-ck="other" data-cp="note" value="' + esc(c(k).note || '') + '" placeholder="ระบุรายการ" style="width:150px">' : ''), l.amount, '', k, 1);
+  });
+  var avail = EXTRA_OPTS.filter(function (o) { var key = o[0].split(':')[0]; return (!o[2] || o[2] === f.area) && (f.extras || []).indexOf(key) < 0 && !(key === 'car' && f.travelMode); });
+  h += '</div><div class="row" style="margin-top:8px"><select class="i" id="addExtra" style="max-width:340px"><option value="">+ เพิ่มค่าเดินทาง / ค่าใช้จ่ายอื่น</option>' + opt(avail.map(function (o) { return [o[0], o[1].replace(/ \(.*\)$/, '')]; }), '') + '</select><span class="sp"></span><div class="ctot">รวม <b id="costTotal">' + money(cc.total) + '</b> บาท</div></div>';
+  if (f.tripMode !== 'solo') h += membersHtml(f, ccAll);
+  $('#costBox', root).innerHTML = h;
+}
+
+/* ---------- v35-49 ลักษณะการเดินทาง: เดินทางโดยลำพัง / เดินทางเป็นหมู่คณะ ---------- */
+var GC_LBL = { reg: 'ค่าลงทะเบียน', lodge: 'ค่าที่พัก (ยอดรวมค่าโรงแรม)', allow: 'ค่าเบี้ยเลี้ยง', fare: 'ค่าพาหนะ', other: 'ค่าใช้จ่ายอื่น' };
+function gName(g) { return g === 'M' ? 'ชาย' : g === 'F' ? 'หญิง' : '–'; }
+function tripHtml(f) {
+  return '<div class="gq">ลักษณะการเดินทาง <i>*</i></div><div class="trip">' +
+    '<button type="button" data-trip="solo" class="' + (f.tripMode === 'solo' ? 'on' : '') + '"><span class="rd"></span><div><b>เดินทางโดยลำพัง</b><span>ผู้ขอเดินทางเพียงคนเดียว</span></div></button>' +
+    '<button type="button" data-trip="group" class="' + (f.tripMode === 'group' ? 'on' : '') + '"><span class="rd"></span><div><b>เดินทางเป็นหมู่คณะ</b><span>ตั้งแต่ 2 คนขึ้นไป ผู้ขอเป็นหัวหน้าหมู่คณะ</span></div></button></div>';
+}
+
+function rankRO(k) {
+  var x = k ? C.rankOf(k) : null;
+  return x && k ? '<div class="rkro">' + esc(x.s || x.t) + '<span>กำหนดโดยผู้ดูแลระบบในข้อมูลบุคลากร</span></div>' : '<div class="rkro bad">ยังไม่ได้กำหนดระดับตำแหน่ง<span>โปรดแจ้งผู้ดูแลระบบให้กำหนดในข้อมูลบุคลากร</span></div>';
+}
+function rankFrom(t) {
+  t = String(t || '').replace(/\s+/g, '').toUpperCase(); if (!t) return '';
+  if (/^R(10|[1-9])$/.test(t)) return t;
+  var m = t.match(/^P(\d)/); if (m) { var n = +m[1]; return n <= 3 ? 'R6' : n === 4 ? 'R7' : n <= 7 ? 'R8' : 'R9'; }
+  if (/รองศาสตราจารย์/.test(t)) return 'R3'; if (/ผู้ช่วยศาสตราจารย์/.test(t)) return 'R4'; if (/ศาสตราจารย์/.test(t)) return 'R2'; if (/อาจารย์/.test(t)) return 'R5';
+  if (/ผู้บริหาร|อธิการบดี|หัวหน้าส่วนงาน/.test(t)) return 'R1'; if (/ลูกจ้าง|อื่น/.test(t)) return 'R10';
+  return null;
+}
+function drawCostBox49(root) {
+  var f = FORM, s = B.settings;
+  var h = tripHtml(f);
+  if (!f.tripMode) { $('#costBox', root).innerHTML = h + '<div class="ghint">เลือกลักษณะการเดินทางก่อน แล้วระบบจะแสดงรายการค่าใช้จ่ายที่ต้องกรอก</div>'; return; }
+  if (f.tripMode === 'solo') {
+    f.members = []; f.singleReq = [];
+    drawCostBoxSolo(root);
+    $('#costBox', root).insertAdjacentHTML('afterbegin', h);
+    return;
+  }
+  f.gender = (B.user && B.user.gender) || f.gender || '';
+  f.gcosts = f.gcosts || {};
+  var cc0 = C.checkCosts(f, s), gc0 = cc0.gc || {};
+  var ga = f.gcosts.allow; if (gc0.allowCap != null && (!ga || !ga.amount || ga.auto)) f.gcosts.allow = { amount: gc0.allowCap ? String(gc0.allowCap) : '', auto: 1 };
+  var cc = C.checkCosts(f, s), gc = cc.gc || {}, P = cc.persons || [], L = {}; cc.lines.forEach(function (l) { L[l.key] = l; });
+  var me = lc(B.user && B.user.email), ex = C.roomExempt(s);
+  /* ผู้เดินทางร่วมหมู่คณะ */
+  h += '<div class="gq">ผู้เดินทางร่วมหมู่คณะ <i>*</i></div>';
+  var taken = {}; taken[me] = 1; (f.members || []).forEach(function (m) { taken[lc(m.email)] = 1; });
+  var cand = (B.staffNames || []).filter(function (x) { return !taken[lc(x.email)]; });
+  h += '<div class="gsp"><select class="i" id="addMember" style="max-width:380px"><option value="">+ เพิ่มผู้เดินทางร่วมหมู่คณะ</option>' + cand.map(function (x) { return '<option value="' + esc(x.email) + '">' + esc(x.name) + ' · ' + esc(x.unit || '') + '</option>'; }).join('') + '</select></div>';
+  var rk = function (k) { var x = k ? C.rankOf(k) : null; return x ? (x.s || x.t) : '–'; };
+  var nfv = function (v, k) { return k === '' ? '–' : v == null ? '<span class="gbad">ไม่มีอัตรา</span>' : nf(v); };
+  h += '<div class="gwrap"><table class="gtb"><thead><tr><th>ลำดับ</th><th>ชื่อ–นามสกุล</th><th>ระดับ</th><th>เพศ</th>' + (gc.abroad ? '<th class="n">ค่าที่พัก<br>ต่อวัน</th>' : '<th class="n">ห้องพักคู่<br>ต่อคืน</th><th class="n">ห้องพักคนเดียว<br>ต่อคืน</th>') + '<th class="n">เบี้ยเลี้ยง<br>ต่อวัน</th><th></th></tr></thead><tbody>';
+  P.forEach(function (p, i) {
+    var mi = i - 1;
+    var rkCell = (p.rank ? esc(rk(p.rank)) : '<span class="gbad">ยังไม่ได้กำหนด</span>') + (p.lead ? '<div class="gcalc">หัวหน้าหมู่คณะ</div>' : '');
+    var tag = ex.indexOf(lc(p.email)) >= 0 ? '<div class="gcalc">หัวหน้าส่วนงาน (ข้อ 38)</div>' : '';
+    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b>' + tag + '</td><td>' + rkCell + '</td><td>' + gName(p.gender) + '</td>' +
+      (gc.abroad ? '<td class="n">' + nfv(p.rS, p.rank || '') + '</td>' : '<td class="n">' + nfv(p.rD, p.rank || '') + '</td><td class="n">' + nfv(p.rS, p.rank || '') + '</td>') + '<td class="n">' + nfv(p.rA, p.rank || '') + '</td>' +
+      '<td>' + (p.lead ? '' : '<button class="x" data-mdel="' + mi + '" title="นำออก">✕</button>') + '</td></tr>';
+  });
+  h += '</tbody></table></div><div class="ghint">สิทธิ์การเบิกตามประกาศจุฬาลงกรณ์มหาวิทยาลัย ข้อ 43 (1)<br>ผู้เดินทางทั้งหมด ' + P.length + ' คน' + (cc.travel ? ' ระยะเวลา ' + (gc.nights ? gc.nights + ' คืน ' : '') + half(gc.days) + ' วัน (คำนวณจากเวลาออกเดินทางและเวลากลับ)' : '') + '</div>';
+  /* เงื่อนไขค่าที่พัก + วันเวลาเดินทาง (ของเดิม) */
+  h += '<div class="grid g2" style="margin-top:8px"><div>' + fld('ระดับตำแหน่งของผู้ขอ', rankRO(f.rank)) + '</div><div>' +
+    fld('ลักษณะการเบิกค่าที่พัก (ใช้แบบเดียวกันทั้งหมู่คณะ)', '<select class="i" name="costCase"><option value="">— เลือก —</option>' + opt(costCases(f), f.costCase) + '</select>', 1) + '</div></div>';
+  var tv = cc.travel;
+  if (f.costCase && f.costCase !== 'X') {
+    h += '<div class="grid g2"><div>' + fld('ออกเดินทาง (วัน–เวลา)', '<input class="i" type="datetime-local" name="departAt" value="' + esc(f.departAt || '') + '">', 1) + '</div><div>' + fld('กลับถึง (วัน–เวลา)', '<input class="i" type="datetime-local" name="returnAt" value="' + esc(f.returnAt || '') + '">', 1) + '</div></div>';
+    if (tv) h += '<div class="tvsum">เดินทางรวม <b>' + esc(C.travelText(tv)) + '</b> → ค่าเบี้ยเลี้ยง <b>' + half(tv.days) + ' วัน</b>' + (tv.nights ? ' ที่พัก <b>' + tv.nights + ' คืน</b>' : ' ไม่พักแรม') + '</div>';
+  }
+  h += travelHtml(f);
+  /* พักห้องคนเดียวด้วยเหตุจำเป็นอื่น */
+  if (f.payMode === 'B' && f.area !== 'abroad') {
+    var pick = P.filter(function (p) { return ex.indexOf(lc(p.email)) < 0; });
+    var sq = f.singleReq || [];
+    h += '<div class="gq">พักห้องคนเดียวด้วยเหตุจำเป็นอื่น <span style="font-weight:400;font-size:13px">(ถ้ามี)</span></div><div id="gSpBox">';
+    sq.forEach(function (x, i) {
+      var used = {}; sq.forEach(function (y, j) { if (j !== i && y.email) used[lc(y.email)] = 1; });
+      h += '<div class="gsp" data-sq="' + i + '"><select class="i" data-sqe><option value="">— เลือกชื่อ —</option>' + pick.filter(function (p) { return !used[lc(p.email)]; }).map(function (p) { return '<option value="' + esc(p.email) + '"' + (lc(p.email) === lc(x.email) ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+        '<select class="i" data-sqw><option value="">— เลือกเหตุผล —</option>' + opt([['health', 'มีเหตุด้านสุขภาพ'], ['full', 'ที่พักไม่มีห้องพักคู่ว่าง'], ['unfit', 'ไม่เหมาะสมจะพักรวมกัน (ระบุเหตุผล)'], ['other', 'อื่น ๆ (ระบุเหตุผล)']], x.reason) + '</select>' +
+        (x.reason === 'unfit' || x.reason === 'other' ? '<input class="i" data-sqn value="' + esc(x.note || '') + '" placeholder="ระบุเหตุผล">' : '') +
+        '<button class="lk" data-sqdel="' + i + '" style="color:var(--bad);font-weight:700">ลบ</button></div>';
+    });
+    h += '</div><button class="btn s" id="gSpAdd" type="button">+ เพิ่มรายชื่อ</button>';
+  }
+  /* ค่าใช้จ่ายรวมทั้งหมู่คณะ */
+  h += '<div class="gq">ค่าใช้จ่ายรวมทั้งหมู่คณะ <i>*</i></div><div class="gwrap"><table class="gtb"><thead><tr><th>รายการ</th><th class="n">ยอดรวมทั้งหมู่คณะ<br>(บาท)</th><th class="n">สิทธิ์เบิกรวม<br>ทั้งหมู่คณะ</th></tr></thead><tbody>';
+  cc.lines.forEach(function (l) {
+    var k = l.key, c = f.gcosts[k] || {}, capped = k === 'lodge' || k === 'allow';
+    var calc = '';
+    if (k === 'lodge') {
+      if (gc.abroad) calc = 'อัตรารวม ' + nf(gc.lodgeNight) + ' บาท/วัน<br>× ' + gc.nights + ' คืน';
+      else {
+        var why = []; if (gc.nEx) why.push('ผู้อำนวยการศูนย์ ' + gc.nEx + ' คน'); if (gc.nLeft) why.push('เศษ ' + gc.nLeft + ' คน'); if (gc.nSp) why.push('เหตุจำเป็น ' + gc.nSp + ' คน');
+        calc = (gc.nD ? 'ห้องพักคู่ ' + gc.nD + ' คน<br>' : '') + (gc.nS ? 'พักคนเดียว ' + gc.nS + ' คน<br>' + why.map(function (w) { return '<span style="font-size:12px">' + w + '</span><br>'; }).join('') : '') + '× ' + gc.nights + ' คืน';
+      }
+    } else if (k === 'allow') {
+      var same = P.every(function (p) { return p.rA === P[0].rA; });
+      calc = same ? nf(P[0].rA) + ' × ' + P.length + ' คน × ' + half(gc.days) + ' วัน' : 'อัตรารวม ' + nf(gc.allowDay) + ' บาท/วัน × ' + half(gc.days) + ' วัน';
+    }
+    h += '<tr data-gl="' + k + '"><td><b>' + GC_LBL[k] + '</b>' + (k === 'other' ? '<div style="margin-top:4px"><input class="i" data-gk="other" data-gp="note" value="' + esc(c.note || '') + '" placeholder="ระบุรายการ" style="width:180px;text-align:left"></div>' : '') + '</td>' +
+      '<td class="n"><input class="i' + (l.ok ? '' : ' over') + '" data-gk="' + k + '" inputmode="decimal" value="' + esc(c.amount || '') + '" placeholder="0"><div data-gr style="margin-top:4px;font-size:13px">' + gRes(l) + '</div></td>' +
+      '<td class="n gc3">' + (capped ? '<span class="gcap">' + nf(l.cap) + '</span><div class="gcalc">' + calc + '</div>' : '<span class="gcap">ตามจ่ายจริง</span>') + '</td></tr>';
+  });
+  h += '</tbody><tr class="gt"><td>รวมค่าใช้จ่ายประมาณการ</td><td class="n" id="gTot">' + money(cc.total) + '</td><td></td></tr></table></div><div id="gMsg">' + gMsg(cc) + '</div>';
+  $('#costBox', root).innerHTML = h;
+}
+function gRes(l) { if (l.cap === 'actual') return '<span class="gok">ไม่มีเพดาน</span>'; return l.ok ? '<span class="gok">ไม่เกินสิทธิ์</span>' : '<span class="gbad">' + esc(l.msg) + '</span>'; }
+function gMsg(cc) { var bad = cc.lines.filter(function (l) { return !l.ok; }); return bad.length ? '<div class="gmsg">' + bad.map(function (l) { return esc(GC_LBL[l.key]) + ' ' + esc(l.msg) + ' ระบบจะไม่ให้ส่งคำขอ กรุณาปรับยอดให้ไม่เกิน ' + nf(l.cap) + ' บาท'; }).join('<br>') + '</div>' : ''; }
+function gUpdate(root) {
+  var cc = C.checkCosts(FORM, B.settings);
+  cc.lines.forEach(function (l) { var tr = $('[data-gl="' + l.key + '"]', root); if (!tr) return; $('[data-gr]', tr).innerHTML = gRes(l); var inp = $('input[data-gk="' + l.key + '"]:not([data-gp])', tr); if (inp) inp.classList.toggle('over', !l.ok); });
+  var t = $('#gTot', root); if (t) t.textContent = money(cc.total); var m = $('#gMsg', root); if (m) m.innerHTML = gMsg(cc);
+}
+function tripBlock(f) {
+  if (!f.tripMode && !(f.members || []).length) return 'กรุณาเลือกลักษณะการเดินทาง';
+  if (f.tripMode === 'group') {
+    if (!(f.members || []).length) return 'กรุณาเพิ่มผู้เดินทางร่วมหมู่คณะอย่างน้อย 1 คน';
+    var bad = C.checkCosts(f, B.settings).lines.filter(function (l) { return !l.ok; })[0];
+    if (bad) return GC_LBL[bad.key] + ' ' + bad.msg + ' กรุณาปรับยอดให้ไม่เกิน ' + nf(bad.cap) + ' บาท';
+  }
+  return '';
 }
 /* ---------- ผู้ร่วมเดินทาง (ไปเป็นคณะ): ค่าใช้จ่ายแยกรายคน ---------- */
 function lc(s) { return String(s || '').trim().toLowerCase(); }
@@ -2815,12 +3075,13 @@ function bindForm(root) {
     (ccAll.persons || []).forEach(function (pp, j) { if (!j) return; var i = j - 1, t = $('[data-mtot="' + i + '"]', root); if (t) t.textContent = money(pp.total); pp.lines.forEach(function (l) { var a = $('[data-mamt="' + i + '-' + l.key + '"]', root); if (a) a.textContent = money(l.amount); }); });
     var gt = $('#grpTotal', root); if (gt) gt.textContent = money(ccAll.total);
     cc.lines.forEach(function (l) { var tr = $('[data-row="' + l.key + '"]', root); if (!tr) return; $('[data-amt]', tr).textContent = money(l.amount); $('.cmsg', tr).textContent = l.msg || (l.capped ? 'เกินอัตรา เบิกได้ ' + nf(l.cap) + ' บาท' : ''); });
-    $('#costTotal').textContent = money(cc.total);
+    var ctl = $('#costTotal'); if (ctl) ctl.textContent = money(cc.total);
+    if (FORM.tripMode === 'group') gUpdate(root);
   };
   function bindCost() {
     $$('[data-ck]', root).forEach(function (el) { el.oninput = function () { DIRTY = true; if (el.dataset.cp === 'qty') { FORM.costs[el.dataset.ck] = FORM.costs[el.dataset.ck] || {}; FORM.costs[el.dataset.ck].auto = 0; } update(); scheduleCheck(); }; });
-    var cs = $('[name="costCase"]', root); cs.onchange = function () { DIRTY = true; redraw(); scheduleCheck(); };
-    var rs = $('[name="rank"]', root); rs.onchange = function () { DIRTY = true; redraw(); scheduleCheck(); };
+    var cs = $('[name="costCase"]', root); if (cs) cs.onchange = function () { DIRTY = true; redraw(); scheduleCheck(); };
+    var rs = $('[name="rank"]', root); if (rs) rs.onchange = function () { DIRTY = true; redraw(); scheduleCheck(); };
     ['departAt', 'returnAt'].forEach(function (n) { var el = $('[name="' + n + '"]', root); if (el) el.onchange = function () { DIRTY = true; FORM[n] = el.value; if (FORM.costs.lodge) FORM.costs.lodge.auto = 1; redraw(); scheduleCheck(); }; });
     $$('[name="roomShare"]', root).forEach(function (x) { x.onchange = function () { DIRTY = true; FORM.roomShare = x.value; redraw(); scheduleCheck(); }; });
     var tm = $('[name="travelMode"]', root); if (tm) tm.onchange = function () { DIRTY = true; readForm(root); redraw(); scheduleCheck(); };
@@ -2829,11 +3090,17 @@ function bindForm(root) {
     var dn = $('[name="driverName"]', root); if (dn) dn.oninput = function () { DIRTY = true; FORM.driverName = dn.value; scheduleCheck(); };
     drawCarMap(root);
     var rr = $('[name="roomReason"]', root); if (rr) rr.oninput = function () { DIRTY = true; FORM.roomReason = rr.value; scheduleCheck(); };
-    $('#addExtra', root).onchange = function () { var v = this.value; if (!v) return; var p = v.split(':'); readForm(root); if (p[0] === 'car') FORM.vehicle = p[1]; FORM.extras = (FORM.extras || []).concat([p[0]]); DIRTY = true; redraw(); };
+    if ($('#addExtra', root)) $('#addExtra', root).onchange = function () { var v = this.value; if (!v) return; var p = v.split(':'); readForm(root); if (p[0] === 'car') FORM.vehicle = p[1]; FORM.extras = (FORM.extras || []).concat([p[0]]); DIRTY = true; redraw(); };
     $$('[data-mi]', root).forEach(function (el) { el.oninput = function () { DIRTY = true; update(); scheduleCheck(); }; });
+    $$('[data-trip]', root).forEach(function (b) { b.onclick = function () { readForm(root); var v = b.dataset.trip; if (FORM.tripMode === v) return; if (v === 'solo' && (FORM.members || []).length && !confirm('เปลี่ยนเป็นเดินทางโดยลำพัง รายชื่อผู้เดินทางร่วมหมู่คณะจะถูกนำออก ต้องการเปลี่ยนหรือไม่')) return; FORM.tripMode = v; if (v === 'solo') { FORM.members = []; FORM.singleReq = []; } DIRTY = true; applyCase(FORM); redraw(); scheduleCheck(); }; });
+    $$('input[data-gk]', root).forEach(function (el) { el.oninput = function () { DIRTY = true; readForm(root); if (el.dataset.gk === 'allow' && !el.dataset.gp) FORM.gcosts.allow.auto = 0; gUpdate(root); scheduleCheck(); }; });
+    $$('[data-sqe],[data-sqw]', root).forEach(function (el) { el.onchange = function () { DIRTY = true; readForm(root); redraw(); scheduleCheck(); }; });
+    $$('[data-sqn]', root).forEach(function (el) { el.oninput = function () { DIRTY = true; readForm(root); scheduleCheck(); }; });
+    $$('[data-sqdel]', root).forEach(function (b) { b.onclick = function (e) { e.preventDefault(); FORM._sqDel = +b.dataset.sqdel; DIRTY = true; redraw(); scheduleCheck(); }; });
+    var gsa = $('#gSpAdd', root); if (gsa) gsa.onclick = function () { FORM._sqAdd = 1; DIRTY = true; redraw(); };
     $$('[data-mrank]', root).forEach(function (el) { el.onchange = function () { DIRTY = true; readForm(root); redraw(); scheduleCheck(); }; });
     $$('[data-mdel]', root).forEach(function (b) { b.onclick = function () { readForm(root); FORM.members.splice(+b.dataset.mdel, 1); DIRTY = true; redraw(); scheduleCheck(); }; });
-    var am = $('#addMember', root); if (am) am.onchange = function () { var e = this.value; if (!e) return; readForm(root); var x = (B.staffNames || []).filter(function (y) { return lc(y.email) === lc(e); })[0]; if (!x) return; FORM.members.push({ email: x.email, name: x.name, position: x.position, unit: x.unit, rank: x.rank || '', costs: {} }); DIRTY = true; redraw(); scheduleCheck(); };
+    var am = $('#addMember', root); if (am) am.onchange = function () { var e = this.value; if (!e) return; readForm(root); var x = (B.staffNames || []).filter(function (y) { return lc(y.email) === lc(e); })[0]; if (!x) return; FORM.members.push({ email: x.email, name: x.name, position: x.position, unit: x.unit, rank: x.rank || '', gender: x.gender || '', costs: {} }); DIRTY = true; redraw(); scheduleCheck(); };
     $$('[data-rm]', root).forEach(function (b) { b.onclick = function () { readForm(root); var k = b.dataset.rm; FORM.extras = FORM.extras.filter(function (x) { return x !== k; }); delete FORM.costs[k]; DIRTY = true; redraw(); scheduleCheck(); }; });
   }
   var toggle = function () {
@@ -2850,7 +3117,7 @@ function bindForm(root) {
     el.innerHTML = rs.map(function (k, i) { return '<option value="' + k + '"' + (k === f.meetingPick ? ' selected' : '') + '>' + esc(C.meetingLabel(k)) + (i === 0 ? ' (ครั้งแรกหลังการฝึกอบรม)' : '') + '</option>'; }).join('');
   }
   $$('input,select,textarea', $('#fm')).forEach(function (el) {
-    if (el.hasAttribute('data-ck') || el.hasAttribute('data-mi') || el.hasAttribute('data-mrank') || el.id === 'addMember' || ['costCase', 'rank', 'departAt', 'returnAt', 'roomShare', 'roomReason', 'travelMode', 'carKm', 'driverName'].indexOf(el.name) >= 0 || el.id === 'addExtra') return;
+    if (el.hasAttribute('data-ck') || el.hasAttribute('data-mi') || el.hasAttribute('data-mrank') || el.hasAttribute('data-gk') || el.hasAttribute('data-sqe') || el.hasAttribute('data-sqw') || el.hasAttribute('data-sqn') || el.id === 'addMember' || ['costCase', 'rank', 'departAt', 'returnAt', 'roomShare', 'roomReason', 'travelMode', 'carKm', 'driverName'].indexOf(el.name) >= 0 || el.id === 'addExtra') return;
     el.addEventListener('input', function () { DIRTY = true; scheduleCheck(); });
     el.addEventListener('change', function () { DIRTY = true; readForm(root); toggle(); if (['area', 'countryGroup', 'region', 'startDate', 'endDate', 'mode'].indexOf(el.name) >= 0) redraw(); if (el.name === 'country') guessGroup(); scheduleCheck(); });
   });
@@ -2913,6 +3180,7 @@ function progress(r) {
 }
 function memCard(r, d) {
   var ps = (d.costs && d.costs.persons) || []; if (ps.length < 2) return '';
+  if (d.costs.gcost) return '<div class="card"><div class="stt" style="padding:0 0 6px">ผู้เดินทางเป็นหมู่คณะ ' + ps.length + ' คน</div><table class="t"><tr><th>ชื่อ</th><th>ระดับ</th><th>หมายเหตุ</th></tr>' + ps.map(function (p) { var rk = C.rankOf(p.rank) || {}; return '<tr><td>' + esc(p.name) + (p.lead ? ' (หัวหน้าหมู่คณะ)' : '') + '</td><td>' + esc(rk.s || rk.t || '') + '</td><td>' + esc(spWhy(r, p.email)) + '</td></tr>'; }).join('') + '<tr><td colspan="2"><b>ค่าใช้จ่ายรวมทั้งหมู่คณะ</b></td><td><b>' + money(d.costs.total) + '</b></td></tr></table></div>';
   return '<div class="card"><div class="stt" style="padding:0 0 6px">ผู้เดินทาง (คณะ) ' + ps.length + ' คน</div><table class="t"><tr><th>ชื่อ</th><th>ตำแหน่ง</th><th class="n">ค่าใช้จ่าย (บาท)</th></tr>' + ps.map(function (p) { return '<tr><td>' + esc(p.name) + (p.lead ? ' (ผู้ขอ)' : '') + '</td><td>' + esc(p.position || '') + '</td><td class="n">' + money(p.total) + '</td></tr>'; }).join('') + '<tr><td colspan="2"><b>รวม</b></td><td class="n"><b>' + money(d.costs.total) + '</b></td></tr></table></div>';
 }
 function lbl(list, k) { var x = list.filter(function (o) { return o[0] === k; })[0]; return x ? x[1] : (k || '–'); }
@@ -3252,10 +3520,10 @@ function parseRows(txt) {
 function mapRows(rows, defUnit) {
   if (!rows.length) return [];
   var hd = rows[0].map(function (c) { return c.toLowerCase(); }), ci = { n: 0, p: 1, e: 2, u: 3 }, hasHead = hd.some(function (c) { return /อีเมล|email|e-mail/.test(c); });
-  if (hasHead) { hd.forEach(function (c, i) { if (/ชื่อ|name/.test(c)) ci.n = i; else if (/ตำแหน่ง|position/.test(c)) ci.p = i; else if (/อีเมล|mail/.test(c)) ci.e = i; else if (/ฝ่าย|unit|division/.test(c)) ci.u = i; }); rows = rows.slice(1); }
+  if (hasHead) { hd.forEach(function (c, i) { if (/ชื่อ|name/.test(c)) ci.n = i; else if (/ตำแหน่ง|position/.test(c)) ci.p = i; else if (/อีเมล|mail/.test(c)) ci.e = i; else if (/ฝ่าย|unit|division/.test(c)) ci.u = i; else if (/ระดับ|rank|level/.test(c)) ci.r = i; }); rows = rows.slice(1); }
   return rows.map(function (r) {
     var x = { name: r[ci.n] || '', position: r[ci.p] || '', email: String(r[ci.e] || '').toLowerCase(), unitRaw: r[ci.u] || '' };
-    x.unit = unitFrom(x.unitRaw) || defUnit; x.err = [];
+    x.unit = unitFrom(x.unitRaw) || defUnit; x.err = []; x.rankRaw = ci.r != null ? (r[ci.r] || '') : ''; x.rank = rankFrom(x.rankRaw); if (x.rank === null) { x.err.push('ไม่รู้จักระดับ “' + x.rankRaw + '”'); x.rank = ''; }
     if (!x.name) x.err.push('ไม่มีชื่อ'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.email)) x.err.push('อีเมลไม่ถูกต้อง'); if (x.unitRaw && !unitFrom(x.unitRaw)) x.err.push('ไม่รู้จักฝ่ายงาน “' + x.unitRaw + '”');
     x.exists = (B.staff || []).some(function (y) { return y.email === x.email; });
     return x;
@@ -3263,7 +3531,7 @@ function mapRows(rows, defUnit) {
 }
 function loadXlsx() { return window.XLSX ? Promise.resolve() : new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = res; sc.onerror = function () { rej(new Error('โหลดตัวอ่านไฟล์ Excel ไม่ได้ โปรดบันทึกเป็น CSV หรือคัดลอกวาง')); }; document.head.appendChild(sc); }); }
 function staffImport() {
-  var o = modal('<h3>นำเข้ารายชื่อบุคลากร</h3><div class="note" style="margin:0 0 8px">คอลัมน์: ชื่อ–สกุล · ตำแหน่ง · อีเมล · ฝ่ายงาน (ถ้ามี)</div>' +
+  var o = modal('<h3>นำเข้ารายชื่อบุคลากร</h3><div class="note" style="margin:0 0 8px">คอลัมน์ที่อ่านได้<br>ชื่อ–สกุล<br>ตำแหน่ง<br>อีเมล<br>ฝ่ายงาน (ถ้ามี)<br>ระดับ (ถ้ามี) เช่น P4 หรือ P5–P7</div>' +
     '<div class="row" style="margin-bottom:8px"><label class="btn s"><input type="file" id="imF" accept=".csv,.xlsx,.xls,.txt" hidden>เลือกไฟล์ Excel / CSV</label><button class="btn s" id="imT">ดาวน์โหลดแบบฟอร์ม</button></div>' +
     '<textarea class="i" id="imP" style="min-height:110px" placeholder="หรือคัดลอกจาก Excel แล้ววางที่นี่"></textarea>' +
     fld('ฝ่ายงาน (กรณีไม่ได้ระบุในไฟล์)', '<select class="i" id="imU">' + opt(B.units.map(function (u) { return [u, u]; }), B.units[0]) + '</select>') +
@@ -3287,7 +3555,7 @@ function staffImport() {
   };
   $('#imS', o).onclick = function () {
     var ok = data.filter(function (x) { return !x.err.length; }), lst = (B.staff || []).map(function (y) { return Object.assign({}, y); });
-    ok.forEach(function (x) { var y = lst.filter(function (z) { return z.email === x.email; })[0]; if (y) { y.name = x.name; if (x.position) y.position = x.position; y.unit = x.unit; } else lst.push({ email: x.email, name: x.name, position: x.position, unit: x.unit, roles: '', active: 'true', rank: '' }); });
+    ok.forEach(function (x) { var y = lst.filter(function (z) { return z.email === x.email; })[0]; var td = B.today || new Date().toISOString().slice(0, 10); if (y) { y.name = x.name; if (x.position) y.position = x.position; y.unit = x.unit; if (x.rank) { y.rank = x.rank; y.rankAt = td; } } else lst.push({ email: x.email, name: x.name, position: x.position, unit: x.unit, roles: '', active: 'true', rank: x.rank || '', rankAt: x.rank ? td : '' }); });
     busy(true); call('saveStaff', lst).then(function () { busy(false); o.remove(); toast('นำเข้ารายชื่อแล้ว ' + ok.length + ' รายการ'); refresh(); }).catch(function (e) { busy(false); $('#imMsg', o).innerHTML = errBox(e); });
   };
 }
@@ -3663,17 +3931,17 @@ function viewStaff(v) {
   var list = B.staff || [];
   var cnt = function (u) { return list.filter(function (x) { return !u || x.unit === u; }).length; };
   var h = '<div class="row" style="margin-bottom:14px"><h2 style="margin:0">ข้อมูลบุคลากร</h2><span class="sp"></span><button class="btn" id="bImpSt">นำเข้ารายชื่อ</button><button class="btn p" id="bAddSt">+ เพิ่มบุคลากร</button></div>';
-  h += '<div class="ufil">' + [['', 'ทั้งหมด']].concat(B.units.map(function (u) { return [u, u]; })).map(function (u) { return '<button data-u="' + esc(u[0]) + '" class="' + (SF_U === u[0] ? 'on' : '') + '">' + esc(u[1]) + ' <b>' + cnt(u[0]) + '</b></button>'; }).join('') + '</div>';
+  h += '<div class="ufil">' + [['', 'ทั้งหมด']].concat(B.units.map(function (u) { return [u, u]; })).map(function (u) { return '<button data-u="' + esc(u[0]) + '" class="' + (SF_U === u[0] ? 'on' : '') + '">' + esc(u[1]) + ' <b>' + cnt(u[0]) + '</b></button>'; }).join('') + '<button data-u="__rank" class="' + (SF_U === '__rank' ? 'on' : '') + '" style="color:var(--bad)">ยังไม่ได้ตรวจระดับ <b>' + list.filter(function (x) { return !x.rankAt || !x.rank; }).length + '</b></button></div>';
   h += '<input class="i" id="stQ" placeholder="ค้นหาชื่อ ตำแหน่ง หรืออีเมล" value="' + esc(SF_Q) + '" style="max-width:420px;margin-bottom:14px">';
   h += '<div class="card stbl" style="padding:6px 0"><div class="srow hd"><div></div><div>ชื่อ–สกุล</div><div>ตำแหน่ง</div><div>อีเมล</div><div>ฝ่ายงาน</div><div>บทบาทในระบบ</div></div><div id="stList"></div></div>';
   h += '<div class="note">รองผู้อำนวยการที่กำกับดูแลแต่ละฝ่ายงาน และผู้อำนวยการศูนย์ กำหนดที่เมนู ตั้งค่า → ลำดับผู้พิจารณาตามฝ่ายงาน</div>';
   v.innerHTML = h;
   function draw() {
     var q = SF_Q.toLowerCase();
-    var f = list.filter(function (x) { return (!SF_U || x.unit === SF_U) && (!q || (x.name + ' ' + x.position + ' ' + x.email).toLowerCase().indexOf(q) >= 0); });
+    var f = list.filter(function (x) { return (!SF_U || x.unit === SF_U || (SF_U === '__rank' && (!x.rankAt || !x.rank))) && (!q || (x.name + ' ' + x.position + ' ' + x.email).toLowerCase().indexOf(q) >= 0); });
     $('#stList').innerHTML = f.length ? f.map(function (x) {
       var rl = SROLES.filter(function (r) { return (',' + x.roles + ',').indexOf(',' + r[0] + ',') >= 0; }).map(function (r) { return r[1]; }).concat(posTags(x));
-      return '<div class="srow" data-e="' + esc(x.email) + '"><div><span class="av sm' + (String(x.active) === 'false' ? ' off' : '') + '">' + esc(initial(x.name)) + '</span></div><div><b>' + esc(x.name) + '</b>' + (String(x.active) === 'false' ? ' <span class="chip gr">ระงับการใช้งาน</span>' : '') + '</div><div>' + esc(x.position || '–') + '</div><div class="em">' + esc(x.email) + '</div><div>' + esc(x.unit || '–') + '</div><div>' + (rl.length ? rl.map(function (r) { return '<span class="chip">' + esc(r) + '</span>'; }).join(' ') : '<span class="note" style="margin:0">ผู้ใช้ทั่วไป</span>') + '</div></div>';
+      return '<div class="srow" data-e="' + esc(x.email) + '"><div><span class="av sm' + (String(x.active) === 'false' ? ' off' : '') + '">' + esc(initial(x.name)) + '</span></div><div><b>' + esc(x.name) + '</b>' + (String(x.active) === 'false' ? ' <span class="chip gr">ระงับการใช้งาน</span>' : '') + '</div><div>' + esc(x.position || '–') + '<div class="note" style="margin:2px 0 0;' + (x.rank && x.rankAt ? '' : 'color:var(--bad)') + '">' + (x.rank ? esc((C.rankOf(x.rank) || {}).s || x.rank) + (x.rankAt ? '' : ' (ยังไม่ได้ตรวจ)') : 'ยังไม่ได้กำหนดระดับ') + '</div></div><div class="em">' + esc(x.email) + '</div><div>' + esc(x.unit || '–') + '</div><div>' + (rl.length ? rl.map(function (r) { return '<span class="chip">' + esc(r) + '</span>'; }).join(' ') : '<span class="note" style="margin:0">ผู้ใช้ทั่วไป</span>') + '</div></div>';
     }).join('') : '<div class="empty" style="box-shadow:none">ไม่พบรายชื่อ</div>';
     $$('#stList .srow').forEach(function (r) { r.onclick = function () { var x = list.filter(function (y) { return y.email === r.dataset.e; })[0]; staffForm(x); }; });
   }
@@ -3690,12 +3958,15 @@ function staffForm(x) {
     fld('ตำแหน่ง', '<input class="i" id="sfP" value="' + esc(x.position) + '">', 1) +
     fld('อีเมล (@chula.ac.th)', '<input class="i" id="sfE" value="' + esc(x.email) + '" inputmode="email">', 1) +
     fld('ฝ่ายงาน', '<select class="i" id="sfU">' + opt(B.units.map(function (u) { return [u, u]; }), x.unit) + '</select>', 1) +
+    fld('ระดับตำแหน่ง (ใช้คิดอัตราค่าใช้จ่าย)', '<select class="i" id="sfR"><option value="">— ยังไม่ได้กำหนด —</option>' + opt(B.ranks.map(function (r) { return [r.k, r.t]; }), x.rank || '') + '</select>' + (x.rankAt ? '<div class="note" style="margin:4px 0 0">ตรวจระดับล่าสุด ' + C.thDate(x.rankAt) + '</div>' : '')) +
+    fld('เพศ (ใช้จับคู่ห้องพักเมื่อเดินทางเป็นหมู่คณะ)', '<select class="i" id="sfG">' + opt([['', 'ดูจากคำนำหน้าชื่อ'], ['M', 'ชาย'], ['F', 'หญิง']], x.gender || '') + '</select>') +
     fld('บทบาทในระบบ (ถ้ามี)', '<div>' + SROLES.map(function (r) { return '<label class="chk"><input type="checkbox" data-sr="' + r[0] + '"' + ((',' + x.roles + ',').indexOf(',' + r[0] + ',') >= 0 ? ' checked' : '') + '>' + r[1] + '</label>'; }).join('') + '</div>') +
     '<label class="chk" style="margin-top:10px"><input type="checkbox" id="sfA"' + (String(x.active) !== 'false' ? ' checked' : '') + '>ใช้งานระบบได้</label>' +
     '<div id="sfMsg"></div><div class="row" style="margin-top:14px">' + (editing ? '<button class="btn r s" id="sfDel">ลบรายชื่อ</button><button class="btn s" id="sfPw">รีเซ็ตรหัสผ่าน</button>' : '') + '<span class="sp"></span><button class="btn p" id="sfSave">บันทึก</button></div>', 560);
   var push = function (lst, t) { busy(true); call('saveStaff', lst).then(function () { busy(false); o.remove(); toast(t); refresh(); }).catch(function (e) { busy(false); $('#sfMsg', o).innerHTML = errBox(e); }); };
   $('#sfSave', o).onclick = function () {
-    var y = { email: $('#sfE', o).value.trim().toLowerCase(), name: $('#sfN', o).value.trim(), position: $('#sfP', o).value.trim(), unit: $('#sfU', o).value, roles: $$('[data-sr]:checked', o).map(function (c) { return c.dataset.sr; }).join(','), active: String($('#sfA', o).checked), rank: x.rank || '' };
+    var y = { email: $('#sfE', o).value.trim().toLowerCase(), name: $('#sfN', o).value.trim(), position: $('#sfP', o).value.trim(), unit: $('#sfU', o).value, roles: $$('[data-sr]:checked', o).map(function (c) { return c.dataset.sr; }).join(','), active: String($('#sfA', o).checked), rank: $('#sfR', o).value, gender: $('#sfG', o).value };
+    y.rankAt = y.rank ? (B.today || new Date().toISOString().slice(0, 10)) : '';
     var errs = []; if (!y.name) errs.push('กรุณาระบุชื่อ–สกุล'); if (!y.position) errs.push('กรุณาระบุตำแหน่ง'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(y.email)) errs.push('รูปแบบอีเมลไม่ถูกต้อง');
     if ((B.staff || []).some(function (z) { return z.email === y.email && z.email !== x.email; })) errs.push('อีเมลนี้มีในรายชื่อแล้ว');
     if (errs.length) { $('#sfMsg', o).innerHTML = errBox(errs.join('\n')); return; }
@@ -3771,13 +4042,14 @@ function deckSlides(head, recs, withCover) {
   }
   recs.forEach(function (r, i) {
     var rp = r.report || {}, ps = deckPeople(r), own = rp.presentMode === 'own', amt = r.estTotal;
-    var pages = own && rp._pages && rp._pages.length ? rp._pages : null;
+    var pages = own && rp._n ? rp._pages : null, loadingPdf = own && rp._loading && !rp._n;
     var dl = [['วันที่', slDates(r.startDate, r.endDate)], ['ผู้จัด', r.organizer || '–'], ['สถานที่', r.venue || '–'], ['ค่าใช้จ่ายประมาณการ', nf(amt) + ' บาท']];
-    var note = pages ? '<div class="ynote">นำเสนอด้วยไฟล์ของผู้นำเสนอ ' + pages.length + ' หน้าถัดไป</div>' : '';
+    var note = pages ? '<div class="ynote">นำเสนอด้วยไฟล์ของผู้นำเสนอ ' + rp._n + ' หน้าถัดไป</div>' : loadingPdf ? '<div class="ynote">กำลังโหลดไฟล์ของผู้นำเสนอ</div>' : '';
     push(yFrame(r.course, 'หลักสูตรที่นำเสนอ', '<div class="ycd h2"><div class="l"><div class="lb">รายละเอียดการฝึกอบรม</div><table class="ydl">' + dl.map(function (x) { return '<tr><th>' + x[0] + '</th><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="r"><div class="lb">ผู้นำเสนอ ' + ps.length + ' คน</div><div class="ypl' + (ps.length > 12 ? ' c3' : ps.length > 5 ? ' c2' : '') + '">' + ps.map(function (x, k) { return '<div><i>' + two(startNo[i] + k) + '</i><b>' + esc(x.name) + '</b>' + (x.position && ps.length <= 12 ? '<span>' + esc(x.position) + '</span>' : '') + '</div>'; }).join('') + '</div><div class="un">' + esc(r.unit) + '</div></div></div>' + note));
     if (own) {
-      if (pages) { pages.forEach(function (u, k) { S.push({ pdf: u, who: r.name + (ps.length > 1 ? ' และคณะ' : ''), k: k + 1, n: pages.length }); }); return; }
+      if (pages) { for (var q = 0; q < rp._n; q++) S.push({ pdf: pages[q] || '', who: r.name + (ps.length > 1 ? ' และคณะ' : ''), k: q + 1, n: rp._n }); return; }
+      if (loadingPdf) { S.push({ pdf: '', who: r.name + (ps.length > 1 ? ' และคณะ' : ''), k: 0, n: 0 }); return; }
       if (rp.ownFile) {
         var src = fileSrc(rp.ownFile);
         push(yFrame('ไฟล์นำเสนอของผู้นำเสนอ', rp.ownFile.name, '<div class="yfile"><a class="op" href="' + esc(rp.ownFile.url) + '" target="_blank" onclick="event.stopPropagation()">เปิดไฟล์เต็มจอ</a>' +
@@ -3802,46 +4074,46 @@ function deckSlides(head, recs, withCover) {
   }
   var N = S.length;
   return S.map(function (x, i) {
-    if (x.pdf) return '<div class="sl y pdfp"><div class="pv"><img src="' + x.pdf + '" alt=""></div><div class="pf"><b>ไฟล์ของผู้นำเสนอ</b>' + esc(x.who) + ' หน้า ' + x.k + '/' + x.n + '</div><i class="ybl"></i><div class="ypn">หน้า ' + (i + 1) + '/' + N + '</div></div>';
+    if (x.pdf !== undefined) return '<div class="sl y pdfp"><div class="pv">' + (x.pdf ? '<img src="' + x.pdf + '" alt="">' : '<div class="pld">' + (x.k ? 'กำลังโหลดหน้า ' + x.k : 'กำลังโหลดไฟล์ของผู้นำเสนอ') + '</div>') + '</div><div class="pf"><b>ไฟล์ของผู้นำเสนอ</b>' + esc(x.who) + (x.k ? ' หน้า ' + x.k + '/' + x.n : '') + '</div><i class="ybl"></i><div class="ypn">หน้า ' + (i + 1) + '/' + N + '</div></div>';
     return '<div class="sl y ' + x.cls + '">' + x.h + '<i class="ybl"></i><div class="ypn">หน้า ' + (i + 1) + '/' + N + '</div></div>';
   });
 }
-/* แปลงไฟล์ PDF ของผู้นำเสนอเป็นภาพทีละหน้า ก่อนเปิดสไลด์ */
-function pdfPagesFromB64(b64) {
-  return loadPdfJs().then(function (lib) { return lib.getDocument({ data: b64bytes(b64) }).promise; }).then(function (doc) {
-    var out = [], n = Math.min(doc.numPages, 60), chain = Promise.resolve();
-    for (var i = 1; i <= n; i++) (function (k) {
-      chain = chain.then(function () { return doc.getPage(k); }).then(function (page) {
-        var v0 = page.getViewport({ scale: 1 }), sc = Math.min(2, 1600 / Math.max(v0.width, v0.height) * 1.2), vp = page.getViewport({ scale: sc }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-        return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { out.push(cv.toDataURL('image/jpeg', 0.85)); });
-      });
-    })(i);
-    return chain.then(function () { return out; });
+/* v35-48: เปิดสไลด์ทันที แล้วแปลงไฟล์ PDF ของผู้นำเสนออยู่เบื้องหลังทีละหน้า */
+var PDFCACHE = {};
+function deckPdfRecs(recs) { return recs.filter(function (r) { var rp = r.report || {}; return rp.presentMode === 'own' && rp.ownFile && /pdf/i.test((rp.ownFile.mime || '') + (rp.ownFile.name || '')); }); }
+function loadDeckPdfs(recs, onChange) {
+  var alive = true;
+  deckPdfRecs(recs).forEach(function (r) {
+    var rp = r.report, key = rp.ownFile.id || rp.ownFile.url || rp.ownFile.name, c = PDFCACHE[key];
+    if (c && c.n && c.pages.every(Boolean)) { rp._n = c.n; rp._pages = c.pages; return; }
+    rp._loading = true;
+    Promise.resolve(rp.ownFile._b64 ? { data: rp.ownFile._b64 } : call('fileData', r.id, 'deck'))
+      .then(function (f) { if (!f || !f.data) throw new Error('nofile'); return loadPdfJs().then(function (lib) { return lib.getDocument({ data: b64bytes(f.data) }).promise; }); })
+      .then(function (doc) {
+        var n = Math.min(doc.numPages, 60); rp._n = n; rp._pages = new Array(n); rp._loading = false; PDFCACHE[key] = { n: n, pages: rp._pages }; if (alive) onChange(true);
+        var chain = Promise.resolve();
+        for (var i = 1; i <= n; i++) (function (k) {
+          chain = chain.then(function () { if (!alive) return; return doc.getPage(k).then(function (page) {
+            var v0 = page.getViewport({ scale: 1 }), sc = Math.min(1.6, 1400 / v0.width, 800 / v0.height), vp = page.getViewport({ scale: sc }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+            return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { rp._pages[k - 1] = cv.toDataURL('image/jpeg', 0.82); if (alive) onChange(false); });
+          }); });
+        })(i);
+        return chain;
+      })
+      .catch(function () { rp._loading = false; rp._n = 0; rp._pages = null; if (alive) onChange(true); });
   });
+  return function () { alive = false; };
 }
-function prepDeck(recs) {
-  var need = recs.filter(function (r) { var rp = r.report || {}; return rp.presentMode === 'own' && rp.ownFile && /pdf/.test(rp.ownFile.mime || rp.ownFile.name || '') && !rp._pages; });
-  if (!need.length) return Promise.resolve();
-  busy(true);
-  var chain = Promise.resolve();
-  need.forEach(function (r) {
-    chain = chain.then(function () { return r.report.ownFile._b64 ? { data: r.report.ownFile._b64 } : call('fileData', r.id, 'deck'); })
-      .then(function (f) { return f && f.data ? pdfPagesFromB64(f.data) : []; })
-      .then(function (pg) { r.report._pages = pg; })
-      .catch(function () { r.report._pages = null; });
-  });
-  return chain.then(function () { busy(false); }, function () { busy(false); });
-}
-function openDeck(head, recs, withCover) { return prepDeck(recs).then(function () { return openDeckNow(head, recs, withCover); }); }
+function openDeck(head, recs, withCover) { return Promise.resolve(openDeckNow(head, recs, withCover)); }
 function openDeckNow(head, recs, withCover) {
-  var S = deckSlides(head, recs, withCover), k = 0;
+  var S = deckSlides(head, recs, withCover), k = 0, stopPdf = function () { };
   var o = document.createElement('div'); o.className = 'deck';
   o.innerHTML = '<div class="dk-bar"><b class="dk-t">' + esc(head) + '</b><span class="sp"></span><span id="dkN"></span><button data-k="prev" title="ก่อนหน้า">‹</button><button data-k="next" title="ถัดไป">›</button><button data-k="fs">เต็มจอ</button><button data-k="print">พิมพ์</button><button data-k="x">ปิด</button></div><div class="dk-stage"><div class="dk-scale" id="dkS"></div></div>';
   document.body.appendChild(o);
   function fit() { var st = $('.dk-stage', o), sc = $('#dkS', o), z = Math.min(st.clientWidth / 1280, st.clientHeight / 720); sc.style.transform = 'translate(-50%,-50%) scale(' + z + ')'; }
   function show(i) { k = Math.max(0, Math.min(S.length - 1, i)); $('#dkS', o).innerHTML = S[k]; $('#dkN', o).textContent = (k + 1) + ' / ' + S.length; fit(); }
   function key(e) { if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(k + 1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') show(k - 1); else if (e.key === 'Escape' && !document.fullscreenElement) close(); }
-  function close() { document.removeEventListener('keydown', key); window.removeEventListener('resize', fit); o.remove(); }
+  function close() { stopPdf(); document.removeEventListener('keydown', key); window.removeEventListener('resize', fit); o.remove(); }
   document.addEventListener('keydown', key); window.addEventListener('resize', fit);
   document.addEventListener('fullscreenchange', function () { o.classList.toggle('fs', document.fullscreenElement === o); setTimeout(fit, 50); });
   $('.dk-stage', o).onclick = function (e) { var x = e.clientX / window.innerWidth; show(x < 0.25 ? k - 1 : k + 1); };
@@ -3850,10 +4122,11 @@ function openDeckNow(head, recs, withCover) {
       var a = b.dataset.k;
       if (a === 'prev') show(k - 1); else if (a === 'next') show(k + 1); else if (a === 'x') close();
       else if (a === 'fs') { if (o.requestFullscreen) o.requestFullscreen(); }
-      else if (a === 'print') printDeck(S);
+      else if (a === 'print') { if (S.some(function (x) { return x.indexOf('class="pld"') >= 0; })) toast('กำลังโหลดไฟล์ PDF ของผู้นำเสนอ โปรดรอสักครู่แล้วกดพิมพ์อีกครั้ง'); else printDeck(S); }
     };
   });
   show(0);
+  stopPdf = loadDeckPdfs(recs, function (structural) { var cur = S[k]; S = deckSlides(head, recs, withCover); if (structural || S[k] !== cur) show(k); });
   return o;
 }
 function printDeck(S) {
@@ -4030,6 +4303,11 @@ function viewSettings(v) {
   h += '<div class="card"><h3>หลักเกณฑ์ทั่วไป</h3><div class="note" style="margin:0 0 4px">งบประมาณบันทึกที่เมนู งบประมาณ · รายชื่อบุคลากรจัดการที่เมนู ข้อมูลบุคลากร</div><div class="grid g4">' + [['fy', 'ปีงบประมาณ (พ.ศ.)'], ['quota', 'สิทธิ์ต่อคนต่อปี (ครั้ง)'], ['leadDays', 'ยื่นล่วงหน้า (วัน)'], ['reportDays', 'ส่งรายงานภายใน (วัน)'], ['followDays', 'ติดตามผล (วัน)'], ['reminderDays', 'เตือนซ้ำทุก (วันทำการ)']].map(function (x) { return '<div>' + fld(x[1], '<input class="i" data-s="' + x[0] + '" value="' + esc(s[x[0]]) + '">') + '</div>'; }).join('') + '</div>' +
     '<div class="grid g2"><div>' + fld('ผู้จัดทำรายงานการใช้จ่ายงบประมาณ (BR-01)', '<select class="i" data-s="reportPreparer"><option value="">— เลือกเจ้าหน้าที่ —</option>' + (B.staff || []).filter(function (x) { return String(x.active) !== 'false'; }).map(function (x) { return '<option value="' + esc(x.email) + '"' + (String(s.reportPreparer || '').toLowerCase() === String(x.email).toLowerCase() ? ' selected' : '') + '>' + esc(x.name) + (x.position ? ' · ' + esc(x.position) : '') + '</option>'; }).join('') + '</select>') + '</div><div>' + fld('ลิงก์หน้าเว็บระบบ (ใช้ในอีเมล)', '<input class="i" data-s="appUrl" value="' + esc(s.appUrl || '') + '" placeholder="https://…github.io/…/">') + '</div></div>' +
     '<div class="grid g2"><div>' + fld('อีเมลผู้อำนวยการศูนย์', '<input class="i" data-s="directorEmail" value="' + esc(s.directorEmail) + '">') + '</div><div>' + fld('การนับวันค่าเบี้ยเลี้ยง', '<select class="i" data-s="dayMethod"><option value="calendar"' + (s.dayMethod !== 'hours' ? ' selected' : '') + '>นับตามวันที่เดินทางจริง (ข้อ 37 ประกาศจุฬาฯ)</option><option value="hours"' + (s.dayMethod === 'hours' ? ' selected' : '') + '>นับตามชั่วโมง (24 ชม. = 1 วัน · แบบ พ.ร.ฎ. ส่วนราชการ)</option></select>') + '</div><div>' + fld('ลิงก์ภาพโลโก้ศูนย์ (ไฟล์ภาพที่เปิดสาธารณะ)', '<input class="i" data-s="logoUrl" value="' + esc(s.logoUrl || '') + '" placeholder="https://">') + '</div></div></div>';
+  var rxList = C.roomExempt(s), stA = (B.staff || []).filter(function (x) { return String(x.active) !== 'false'; });
+  var rxName = function (e) { var x = stA.filter(function (y) { return String(y.email).toLowerCase() === e; })[0]; return x ? x.name : e; };
+  h += '<div class="card"><h3>ผู้ได้รับยกเว้นการพักรวม</h3><div class="note" style="margin:0 0 8px">ประกาศจุฬาฯ ข้อ 38 หัวหน้าส่วนงานไม่ต้องพักรวมกับผู้อื่น ระบบคิดสิทธิ์เป็นอัตราห้องพักคนเดียวให้อัตโนมัติเมื่อเดินทางเป็นหมู่คณะ</div><div id="rxBox">' +
+    rxList.map(function (e) { return '<div class="gsp" data-rx="' + esc(e) + '"><b>' + esc(rxName(e)) + '</b><button class="lk" data-rxdel="' + esc(e) + '" style="color:var(--bad);font-weight:700">นำออก</button></div>'; }).join('') +
+    '</div><select class="i" id="rxAdd" style="max-width:380px;margin-top:6px"><option value="">+ เพิ่มรายชื่อ (เช่น ผู้รักษาการแทนผู้อำนวยการ)</option>' + stA.filter(function (x) { return rxList.indexOf(String(x.email).toLowerCase()) < 0; }).map(function (x) { return '<option value="' + esc(String(x.email).toLowerCase()) + '">' + esc(x.name) + '</option>'; }).join('') + '</select></div>';
   h += '<div class="card"><h3>ลำดับผู้พิจารณาตามฝ่ายงาน</h3><div class="note" style="margin:0 0 8px">คำขอส่งถึงรองผู้อำนวยการที่กำกับดูแลก่อน เมื่อเห็นชอบแล้วส่งต่อผู้อำนวยการศูนย์</div><table class="t"><tr><th>ฝ่ายงาน</th><th>อีเมลรองผู้อำนวยการที่กำกับดูแล</th></tr>' + (s.units || []).map(function (u, i) { return '<tr><td>' + esc(u.name) + '</td><td>' + (u.name === 'ผู้บริหารศูนย์' ? 'รองผู้อำนวยการ → ผู้อำนวยการศูนย์ · ผู้อำนวยการ → ผู้บริหารมหาวิทยาลัย' : '<input class="i" data-u="' + i + '" data-k="deputyEmail" value="' + esc(u.deputyEmail) + '">') + '</td></tr>'; }).join('') + '</table></div>';
   h += '<div class="card"><h3>วันประชุมศูนย์ ปีงบประมาณ ' + fy + '</h3><div class="grid g3">' + mm.map(function (k) { return '<div>' + fld(C.meetingLabel(k), '<input type="date" class="i" data-m="' + k + '" value="' + esc((s.meetingDates || {})[k] || '') + '">') + '</div>'; }).join('') + '</div></div>';
   h += '<details class="more card"><summary>อัตราค่าใช้จ่ายตามหมวด 7 (แก้ไขเมื่อประกาศมีการเปลี่ยนแปลง)</summary><textarea class="i" id="ratesJson" style="min-height:220px;font-family:monospace;font-size:13px">' + esc(JSON.stringify(s.rates, null, 1)) + '</textarea><div style="font-size:13px">dom = ในประเทศ (A ผู้บริหาร/ศ. · B รศ./ผศ./P1–P4 · C อาจารย์/P5–P7 · D อื่น ๆ) · abr = ต่างประเทศ (H กลุ่ม (1) · M กลุ่ม (2) เรียงตามกลุ่มประเทศ 1–5)</div></details>';
@@ -4037,8 +4315,15 @@ function viewSettings(v) {
   v.innerHTML = h;
   $('#bSetImp').onclick = function () { staffImport(); };
   $('#bSetStaff').onclick = function () { go('staff'); };
+  var rxDraw = function () {
+    var cur = $$('[data-rx]').map(function (el) { return el.dataset.rx; });
+    $$('[data-rxdel]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); b.parentNode.remove(); }; });
+  };
+  rxDraw();
+  $('#rxAdd').onchange = function () { var e = this.value; if (!e) return; var o = this.options[this.selectedIndex]; $('#rxBox').insertAdjacentHTML('beforeend', '<div class="gsp" data-rx="' + esc(e) + '"><b>' + esc(o.textContent) + '</b><button class="lk" data-rxdel="' + esc(e) + '" style="color:var(--bad);font-weight:700">นำออก</button></div>'); o.remove(); this.value = ''; rxDraw(); };
   $('#bSaveSet').onclick = function () {
     $$('[data-s]').forEach(function (el) { s[el.dataset.s] = el.value.trim(); });
+    s.roomExempt = $$('[data-rx]').map(function (el) { return el.dataset.rx; });
     $$('[data-u]').forEach(function (el) { s.units[+el.dataset.u][el.dataset.k] = el.value.trim().toLowerCase(); });
     s.meetingDates = s.meetingDates || {}; $$('[data-m]').forEach(function (el) { s.meetingDates[el.dataset.m] = el.value; });
     try { s.rates = JSON.parse($('#ratesJson').value); } catch (e) { $('#setMsg').innerHTML = errBox('รูปแบบอัตราค่าใช้จ่ายไม่ถูกต้อง'); return; }
@@ -4122,7 +4407,7 @@ function form1Html(r, d) {
     (pfList(r).length ? kv('เอกสารแนบ', pfList(r).map(function (f, i) { return (pfList(r).length > 1 ? (i + 1) + ') ' : '') + esc(f.name || 'ไฟล์แนบ'); }).join('<br>') + '<br><small>แนบท้ายแบบฟอร์ม</small>') : '') + '</div></div>';
   var lines = cc.lines.filter(function (l) { return l.amount; });
   p += '<div class="t1-sec"><h2>ค่าใช้จ่าย <small>อัตราตามหมวด 7 ประกาศจุฬาฯ พ.ศ. 2563 · ระดับ ' + esc(rk.s || rk.t) + '</small></h2><div class="t1-cost"><table class="t1-tb">' +
-    lines.map(function (l) { return '<tr><td>' + esc(l.label) + '</td><td class="c">' + (l.n > 1 ? 'รวม ' + l.n + ' คน' : l.cap !== 'actual' ? money(l.rate).replace('.00', '') + ' × ' + (l.key === 'car' ? kmTxt(l.qty) : half(l.qty)) + ' ' + l.unit : '') + '</td><td class="n">' + money(l.amount) + '</td></tr>'; }).join('') +
+    lines.map(function (l) { if (l.group) return '<tr><td>' + esc(l.key === 'lodge' ? 'ค่าที่พัก (ยอดรวมทั้งหมู่คณะ)' : l.label) + '</td><td class="c">' + (l.cap !== 'actual' ? 'สิทธิ์เบิกรวม ' + money(l.cap).replace('.00', '') + ' บาท' : '') + '</td><td class="n">' + money(l.amount) + '</td></tr>'; return '<tr><td>' + esc(l.label) + '</td><td class="c">' + (l.n > 1 ? 'รวม ' + l.n + ' คน' : l.cap !== 'actual' ? money(l.rate).replace('.00', '') + ' × ' + (l.key === 'car' ? kmTxt(l.qty) : half(l.qty)) + ' ' + l.unit : '') + '</td><td class="n">' + money(l.amount) + '</td></tr>'; }).join('') +
     '<tr class="tot"><td>รวม</td><td></td><td class="n">' + money(r.estTotal) + '</td></tr></table>';
   if (bs) p += '<div class="t1-bud"><div class="h">งบประมาณพัฒนาบุคลากร ปี ' + esc(bs.fy) + '</div><div class="l"><span>งบประมาณรวม</span><b>' + money(bs.total) + '</b></div><div class="l"><span>ใช้ไปแล้ว</span><b>' + money(bs.used) + '</b></div><div class="l rem"><span>คงเหลือ</span><b>' + money(bs.remaining) + '</b></div><div class="l req"><span>คำขอนี้</span><b>' + money(bs.request) + '</b></div></div>';
   p += '</div></div>';
@@ -4137,8 +4422,10 @@ function form1Html(r, d) {
   p += '<div class="t1-foot"><span>TR-01 · ระบบขออนุมัติเข้ารับการฝึกอบรม ศูนย์สัตว์ทดลอง จุฬาลงกรณ์มหาวิทยาลัย</span><span class="pgn"></span></div></div>';
   return p;
 }
+function spWhy(r, em) { var x = (r.singleReq || []).filter(function (y) { return lc(y.email) === lc(em); })[0]; if (!x) return ''; return 'พักห้องคนเดียว ' + ((C.SINGLE_WHY || {})[x.reason] || '') + (x.note ? ' ' + x.note : ''); }
 function t1Members(r, cc) {
   var ps = (cc && cc.persons) || []; if (ps.length < 2) return '';
+  if (cc.gcost) return '<div class="t1-sec"><h2>ผู้เดินทางเป็นหมู่คณะ ' + ps.length + ' คน <small>ค่าใช้จ่ายรวมทั้งหมู่คณะ</small></h2><table class="t1-tb">' + ps.map(function (p, i) { var rk = C.rankOf(p.rank) || {}, w = spWhy(r, p.email); return '<tr><td>' + (i + 1) + '. ' + esc(p.name) + (p.lead ? ' (หัวหน้าหมู่คณะ)' : '') + '</td><td class="c">' + esc(p.position || '') + (rk.s || rk.t ? ' ' + esc(rk.s || rk.t) : '') + '</td><td class="n">' + esc(w) + '</td></tr>'; }).join('') + '</table></div>';
   return '<div class="t1-sec"><h2>ผู้เดินทาง (คณะ) ' + ps.length + ' คน <small>ค่าใช้จ่ายแยกรายคน</small></h2><table class="t1-tb">' + ps.map(function (p, i) { var rk = C.rankOf(p.rank) || {}; return '<tr><td>' + (i + 1) + '. ' + esc(p.name) + (p.lead ? ' (ผู้ขอ)' : '') + '</td><td class="c">' + esc(p.position || '') + (rk.s || rk.t ? ' · ' + esc(rk.s || rk.t) : '') + '</td><td class="n">' + money(p.total) + '</td></tr>'; }).join('') + '</table></div>';
 }
 function t1Sys(role, opts, who, at, h) {
