@@ -1302,11 +1302,12 @@ var CORE = (function () {
   function meetingAfter(endDate, settings, today) {
     // การประชุมครั้งแรกที่จัดขึ้นหลังเดือนที่สิ้นสุดการฝึกอบรม และวันประชุม (ถ้ากำหนด) ยังไม่ผ่าน
     var d = parseD(endDate); var y = d.getUTCFullYear(), m = d.getUTCMonth() + 1;
-    for (var i = 1; i <= 14; i++) {
+    for (var i = 0; i <= 14; i++) {
       var mm = m + i, yy = y; while (mm > 12) { mm -= 12; yy++; }
       if (MEETING_MONTHS.indexOf(mm) < 0) continue;
       var key = yy + '-' + pad(mm);
       var md = settings && settings.meetingDates ? settings.meetingDates[key] : '';
+      if (i === 0 && !(md && md > String(endDate))) continue; /* v35-53 เดือนเดียวกับที่อบรมจบ นับได้เมื่อกำหนดวันประชุมไว้หลังวันสิ้นสุด */
       if (today && md && md < today) continue;
       return key;
     }
@@ -3742,14 +3743,15 @@ function drawScan(r) {
   };
 }
 function chgMeetOptions(r) {
-  var s = B.settings, first = C.meetingAfter(r.endDate, s, ''), today = d_today(), out = [];
-  if (!first) return '';
-  var p = first.split('-'), y = +p[0], m = +p[1];
-  for (var i = 0; i < 8 && out.length < 6; i++) {
+  var s = B.settings, today = d_today(), out = [], endD = String(r.endDate || '');
+  if (!endD) return '';
+  var y = +endD.slice(0, 4), m = +endD.slice(5, 7);
+  for (var i = 0; i < 16 && out.length < 6; i++, m++) {
+    if (m > 12) { m -= 12; y++; }
+    if ([2, 4, 6, 8, 10, 12].indexOf(m) < 0) continue;
     var key = y + '-' + String(m).padStart(2, '0'), md = (s.meetingDates || {})[key];
-    var past = md ? md < today : key < today.slice(0, 7);
-    if (!past && key !== r.meetingMonth) out.push('<option value="' + key + '">' + esc(C.meetingLabel(key)) + (md ? ' (' + esc(C.thDateLong(md)) + ')' : '') + '</option>');
-    m += 2; if (m > 12) { m -= 12; y++; }
+    var past = md ? md < today : key < today.slice(0, 7), early = md ? md <= endD : key < endD.slice(0, 7);
+    if (!past && !early && key !== r.meetingMonth) out.push('<option value="' + key + '">' + esc(C.meetingLabel(key)) + (md ? ' (' + esc(C.thDateLong(md)) + ')' : '') + '</option>');
   }
   return out.join('');
 }
