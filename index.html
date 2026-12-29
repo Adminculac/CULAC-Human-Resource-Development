@@ -1109,7 +1109,8 @@ main{min-width:0;width:100%;box-sizing:border-box}
 .ykp td{font-size:23px;font-weight:600;padding:11px 0;border-bottom:1px solid #DCE6EF;line-height:1.4}.ykp tr:last-child td{border-bottom:0}
 .ykp.sm td{font-size:18px;padding:6px 0}.ykp.lg td{font-size:27px;padding:15px 0}
 .ytwo{display:grid;grid-template-columns:1fr 420px;gap:28px;margin-top:20px;align-items:start}.ytwo .ycd{margin-top:0}
-.yph{display:grid;gap:12px;height:420px}.yph.n2{grid-template-rows:1fr 1fr}
+.yph{display:grid;gap:12px;height:420px}
+.ycf{display:grid;gap:28px;height:455px;margin-top:6px}.ycf.n2{grid-template-columns:1fr 1fr}.ycf>div{min-height:0;display:flex;align-items:center;justify-content:center}.ycf img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border:1px solid #D9E6F0;border-radius:4px;box-shadow:0 2px 10px rgba(14,60,100,.12)}.ycf .nf{font-size:20px;color:#9B1C1C}.ycfn{text-align:center;font-size:20px;font-weight:700;color:#14325A;margin-top:10px}.yph.n2{grid-template-rows:1fr 1fr}
 .yph div,.ygl div{min-height:0;border-radius:4px;overflow:hidden;background:#F3F8FC}
 .yph img,.ygl img{width:100%;height:100%;object-fit:cover;display:block;max-width:none;max-height:none;border-radius:0}
 .ygl{display:grid;gap:12px;height:430px;margin-top:20px}
@@ -4203,6 +4204,9 @@ function deckSlides(head, recs, withCover) {
     var note = pages ? '<div class="ynote">นำเสนอด้วยไฟล์ของผู้นำเสนอ ' + rp._n + ' หน้าถัดไป</div>' : loadingPdf ? '<div class="ynote">กำลังโหลดไฟล์ของผู้นำเสนอ</div>' : '';
     push(yFrame(r.course, 'หลักสูตรที่นำเสนอ', '<div class="ycd h2"><div class="l"><div class="lb">รายละเอียดการฝึกอบรม</div><table class="ydl">' + dl.map(function (x) { return '<tr><th>' + x[0] + '</th><td>' + esc(x[1]) + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="r"><div class="lb">ผู้นำเสนอ ' + ps.length + ' คน</div><div class="ypl' + (ps.length > 12 ? ' c3' : ps.length > 5 ? ' c2' : '') + '">' + ps.map(function (x, k) { return '<div><i>' + two(startNo[i] + k) + '</i><b>' + esc(x.name) + '</b>' + (x.position && ps.length <= 12 ? '<span>' + esc(x.position) + '</span>' : '') + '</div>'; }).join('') + '</div><div class="un">' + esc(r.unit) + '</div></div></div>' + note));
+    var cfl = Array.isArray(rp.certFiles) && rp.certFiles.length ? rp.certFiles.slice(0, 2) : rp.certFile ? [rp.certFile] : [];
+    if (cfl.length) { var cim = rp._cert || [];
+      push(yFrame('วุฒิบัตร / ใบรับรอง', r.course, '<div class="ycf n' + cfl.length + '">' + cfl.map(function (x, j) { return '<div>' + (cim[j] ? '<img src="' + cim[j] + '" alt="">' : cim[j] === '' ? '<span class="nf">เปิดไฟล์ไม่ได้ ' + esc(x.name || '') + '</span>' : '<div class="pld">กำลังโหลดวุฒิบัตร</div>') + '</div>'; }).join('') + '</div><div class="ycfn">' + esc(r.name) + '</div>')); }
     if (own) {
       if (pages) { for (var q = 0; q < rp._n; q++) S.push({ pdf: pages[q] || '', who: r.name + (ps.length > 1 ? ' และคณะ' : ''), k: q + 1, n: rp._n }); return; }
       if (loadingPdf) { S.push({ pdf: '', who: r.name + (ps.length > 1 ? ' และคณะ' : ''), k: 0, n: 0 }); return; }
@@ -4257,6 +4261,22 @@ function loadDeckPdfs(recs, onChange) {
         return chain;
       })
       .catch(function () { rp._loading = false; rp._n = 0; rp._pages = null; if (alive) onChange(true); });
+  });
+  /* v35-57 วุฒิบัตร/ใบรับรอง: ภาพแสดงตรง PDF แปลงหน้าแรกเป็นภาพ */
+  recs.forEach(function (r) {
+    var rp = r.report || {}, cfl = Array.isArray(rp.certFiles) && rp.certFiles.length ? rp.certFiles.slice(0, 2) : rp.certFile ? [rp.certFile] : [];
+    if (!cfl.length || (rp._cert && rp._cert.every(function (x) { return x != null; }))) return;
+    rp._cert = rp._cert || new Array(cfl.length);
+    cfl.forEach(function (x, j) {
+      if (rp._cert[j] != null) return;
+      cfData(r.id, j, x).then(function (d) {
+        if (!/pdf/.test(String(d.mime || x.mime))) return 'data:' + (d.mime || 'image/jpeg') + ';base64,' + d.data;
+        return loadPdfJs().then(function (lib) { return lib.getDocument({ data: b64bytes(d.data) }).promise; }).then(function (doc) { return doc.getPage(1); }).then(function (pg) {
+          var v0 = pg.getViewport({ scale: 1 }), sc = Math.min(2, 1100 / v0.width, 1100 / v0.height), vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+          return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { return cv.toDataURL('image/jpeg', 0.85); });
+        });
+      }).then(function (u) { rp._cert[j] = u; }, function () { rp._cert[j] = ''; }).then(function () { if (alive) onChange(false); });
+    });
   });
   return function () { alive = false; };
 }
