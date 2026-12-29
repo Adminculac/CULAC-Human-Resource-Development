@@ -3611,6 +3611,13 @@ function drawActions(r, d) {
     else h += '<div class="card"><div class="msg i" style="margin:0">ได้รับอนุมัติแล้ว ส่งรายงานผล (TR-02) ได้ตั้งแต่วันที่ ' + C.thDateLong(r.endDate) + ' และภายใน ' + C.thDateLong(C.addDays(r.endDate, +s.reportDays || 15)) + '</div></div>';
     if (r.reportReturned) h += '<div class="msg w"><b>รายงานถูกส่งกลับแก้ไข:</b> ' + esc(r.reportReturned) + '</div>';
   }
+  /* v35-52 เปลี่ยนครั้งที่นำเสนอ */
+  if ((st === 'REPORT_CERT' || st === 'MEETING') && (B.isAdmin || B.isSecretary)) {
+    var cmo = chgMeetOptions(r);
+    h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>นำเสนอต่อที่ประชุมศูนย์ ' + esc(C.meetingLabel(r.meetingMonth)) + '</b>' + ((s.meetingDates || {})[r.meetingMonth] ? '<div class="note" style="margin:2px 0 0">วันที่ ' + esc(C.thDateLong(s.meetingDates[r.meetingMonth])) + '</div>' : '') + '</div>' +
+      (cmo ? '<button class="btn s" id="bChgM" type="button">เปลี่ยนครั้งที่นำเสนอ</button>' : '') + '</div>' +
+      (cmo ? '<div id="chgM" style="display:none;margin-top:12px">' + fld('ครั้งที่นำเสนอใหม่', '<select class="i" id="cmMonth"><option value="">— เลือก —</option>' + cmo + '</select>', 1) + fld('เหตุผลที่เปลี่ยน', '<input class="i" id="cmWhy" placeholder="เช่น วาระเต็ม เลื่อนไปครั้งถัดไป">', 1) + '<div style="height:10px"></div><button class="btn" id="bChgMSave" type="button">บันทึกการเปลี่ยน</button><div class="note" style="margin:8px 0 0">ระบบแจ้งผู้ขอทางอีเมล และย้ายเรื่องไปอยู่ในวาระของครั้งใหม่ สถานะคำขอไม่เปลี่ยน</div></div>' : '') + '</div>';
+  }
   if (d.canAct && st === 'REPORT_CERT') h += '<div class="card act"><h3>รับรองรายงานผลการฝึกอบรม</h3><div class="msg i"><b>ตอนขออนุมัติระบุว่า:</b> ' + esc(r.develop || '–') + '<br><b>ในรายงาน:</b> ' + esc(r.report.apply || '–') + '</div>' + fld('ความเห็น', '<textarea class="i" id="cmt"></textarea>') + '<div id="actMsg"></div><div class="row" style="margin-top:8px"><button class="btn g p" data-c="approve">รับรองรายงาน</button><button class="btn w" data-c="return">ส่งกลับแก้ไข</button></div></div>';
   if (d.canAct && st === 'MEETING') {
     var months = meetingOptions(r);
@@ -3653,6 +3660,8 @@ function drawActions(r, d) {
   bindUniPanel(r, d);
   $$('[data-c]', box).forEach(function (b) { b.onclick = function () { busy(true); call('certifyReport', r.id, b.dataset.c, cmt()).then(function () { done('บันทึกแล้ว'); }).catch(function (e) { busy(false); am(e); }); }; });
   if ($('#bRep')) bindReport(r);
+  if ($('#bChgM')) $('#bChgM').onclick = function () { var b = $('#chgM'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+  if ($('#bChgMSave')) $('#bChgMSave').onclick = function () { busy(true); call('changeMeeting', r.id, $('#cmMonth').value, $('#cmWhy').value).then(function () { done('เปลี่ยนครั้งที่นำเสนอแล้ว'); }).catch(function (e) { busy(false); am(e); }); };
   if ($('#bMtg')) $('#bMtg').onclick = function () { busy(true); call('recordMeeting', r.id, { month: $('#mMonth').value, date: $('#mDate').value, resolution: $('#mRes').value, attendees: $('#mCnt').value }).then(function () { done('บันทึกการรายงานต่อที่ประชุมศูนย์แล้ว'); }).catch(function (e) { busy(false); am(e); }); };
   if ($('#bTr')) $('#bTr').onclick = function () { busy(true); call('recordTransfer', r.id, { date: $('#tDate').value, method: $('#tMethod').value, count: $('#tCnt').value, material: $('#tMat').value, note: $('#tNote').value }).then(function () { done('บันทึกการถ่ายทอดความรู้แล้ว'); }).catch(function (e) { busy(false); am(e); }); };
   if ($('#bFol')) $('#bFol').onclick = function () { var x = $('[name="fRes"]:checked'); busy(true); call('recordFollow', r.id, { result: x ? x.value : '', effect: $('#fEff').value, reason: $('#fWhy').value }).then(function () { done('บันทึกผลการติดตามแล้ว กระบวนการเสร็จสิ้น'); }).catch(function (e) { busy(false); am(e); }); };
@@ -3731,6 +3740,18 @@ function drawScan(r) {
       busy(true); call('uploadScan', r.id, x).then(function (res) { busy(false); PAPER_SCAN = res; drawScan(r); $('#actMsg').innerHTML = ''; toast('แนบไฟล์แล้ว'); }).catch(function (er) { busy(false); $('#actMsg').innerHTML = errBox(er); });
     });
   };
+}
+function chgMeetOptions(r) {
+  var s = B.settings, first = C.meetingAfter(r.endDate, s, ''), today = d_today(), out = [];
+  if (!first) return '';
+  var p = first.split('-'), y = +p[0], m = +p[1];
+  for (var i = 0; i < 8 && out.length < 6; i++) {
+    var key = y + '-' + String(m).padStart(2, '0'), md = (s.meetingDates || {})[key];
+    var past = md ? md < today : key < today.slice(0, 7);
+    if (!past && key !== r.meetingMonth) out.push('<option value="' + key + '">' + esc(C.meetingLabel(key)) + (md ? ' (' + esc(C.thDateLong(md)) + ')' : '') + '</option>');
+    m += 2; if (m > 12) { m -= 12; y++; }
+  }
+  return out.join('');
 }
 function meetingOptions(r) {
   var base = r.meetingMonth || C.meetingAfter(r.endDate, B.settings, ''), out = [], p = base.split('-'), y = +p[0], m = +p[1];
