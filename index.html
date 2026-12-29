@@ -545,6 +545,7 @@ main{min-width:0;width:100%;box-sizing:border-box}
 .phs .ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--pk);font-weight:700;font-size:13px;border:2px dashed var(--line);background:#fff}
 .phs .ph.add span{font-size:28px;line-height:1}
 .gal{display:flex;flex-wrap:wrap;gap:8px}.gal img{width:110px;height:82px;object-fit:cover;border-radius:10px;display:block}
+.efph{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}.efi{width:170px;border:1.5px solid #EADBE4;border-radius:12px;padding:6px;background:#fff}.efi img{width:100%;height:110px;object-fit:cover;border-radius:8px;display:block}.efb{display:flex;flex-direction:column;gap:6px;margin-top:6px}.efb .btn{padding:4px 10px;font-size:13px}
 .cfg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}.cft{width:190px;border:1.5px solid #EADBE4;border-radius:12px;padding:8px;cursor:pointer;background:#fff}.cft .cfi{height:130px;display:flex;align-items:center;justify-content:center;background:#F6F2F5;border-radius:8px;overflow:hidden;font-size:12.5px;color:#4A1236}.cft .cfi img{max-width:100%;max-height:130px;display:block}.cft .cfn{font-size:12.5px;color:#2A1430;margin:6px 0;word-break:break-all}.cft .cfn b{color:#0B4F75}.cft .btn{padding:4px 12px}
 .sf-ph{display:flex;gap:3mm;align-items:center}.sf-ph img{height:26mm;width:36mm;object-fit:cover;border-radius:2mm}.sf-ph span{font-size:9pt;color:#4A1236}
 /* ---------- v14: deck ---------- */
@@ -1784,8 +1785,8 @@ var CORE = (function () {
 
   API.uploadPhoto = function (ctx, id, f) {
     var store = ctx.store, me = lc(ctx.me), user = mustUser(store, me);
-    var r = getReq(store, id); if (lc(r.email) !== me) throw new Error('แนบภาพได้เฉพาะผู้เข้ารับการฝึกอบรม');
-    if (r.status !== 'APPROVED') throw new Error('แนบภาพได้ในขั้นตอนส่งรายงานผลเท่านั้น');
+    var r = getReq(store, id); if (lc(r.email) !== me && !(r.status !== 'APPROVED' && hasRole(user, 'admin'))) throw new Error('แนบภาพได้เฉพาะผู้เข้ารับการฝึกอบรม');
+    if (['APPROVED', 'REPORT_CERT', 'MEETING'].indexOf(r.status) < 0) throw new Error('แนบภาพได้ตั้งแต่ขั้นตอนส่งรายงานผล จนก่อนบันทึกผลการประชุม');
     if (!f || !f.data || !/^image\/(jpeg|png|webp)$/.test(String(f.mime))) throw new Error('รองรับเฉพาะไฟล์ภาพ JPG หรือ PNG');
     if (String(f.data).length > 8000000) throw new Error('ไฟล์ภาพใหญ่เกินไป');
     if (!store.savePhoto) throw new Error('ระบบยังไม่รองรับการแนบภาพ');
@@ -1830,8 +1831,8 @@ var CORE = (function () {
   var PH_LIMIT = 40; /* ไม่จำกัดในหน้าจอ แต่กันข้อมูลในชีตเกินขนาดเซลล์ */
   API.uploadCertFile = function (ctx, id, f) {
     var store = ctx.store, me = lc(ctx.me), user = mustUser(store, me);
-    var r = getReq(store, id); if (lc(r.email) !== me) throw new Error('แนบไฟล์ได้เฉพาะผู้เข้ารับการฝึกอบรม');
-    if (r.status !== 'APPROVED') throw new Error('แนบไฟล์ได้ในขั้นตอนส่งรายงานผลเท่านั้น');
+    var r = getReq(store, id); if (lc(r.email) !== me && !(r.status !== 'APPROVED' && hasRole(user, 'admin'))) throw new Error('แนบไฟล์ได้เฉพาะผู้เข้ารับการฝึกอบรม');
+    if (['APPROVED', 'REPORT_CERT', 'MEETING'].indexOf(r.status) < 0) throw new Error('แนบไฟล์ได้ตั้งแต่ขั้นตอนส่งรายงานผล จนก่อนบันทึกผลการประชุม');
     var okMime = ['application/pdf', 'image/jpeg', 'image/png'];
     if (!f || !f.data || okMime.indexOf(String(f.mime)) < 0) throw new Error('รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG');
     if (String(f.data).length > 14000000) throw new Error('ไฟล์ใหญ่เกิน 10 MB');
@@ -3240,12 +3241,14 @@ function drawDetail(v, d) {
     d.costs.lines.filter(function (l) { return l.amount; }).map(function (l) { return '<tr><td>' + esc(l.label) + (l.note ? '<br><span style="font-size:13px">' + esc(l.note) + '</span>' : '') + '</td><td style="font-size:12.5px">' + esc(l.clause) + '</td><td class="n">' + (l.cap === 'actual' ? 'ตามจ่ายจริง' : l.cap == null ? '–' : money(l.cap)) + '</td><td class="n">' + (l.cap === 'actual' ? '–' : money(l.rate)) + '</td><td class="n">' + (l.cap === 'actual' ? '–' : l.qty + ' ' + esc(l.unit)) + '</td><td class="n">' + money(l.amount) + (l.ok ? '' : '<div class="bad" style="font-size:12px">' + esc(l.msg) + '</div>') + '</td></tr>'; }).join('') +
     '<tr><td colspan="5" class="n"><b>รวมประมาณการ</b></td><td class="n"><b>' + money(r.estTotal) + '</b></td></tr>' + (r.actualTotal != null && r.actualTotal !== '' ? '<tr><td colspan="5" class="n"><b>จ่ายจริง</b></td><td class="n"><b class="ok">' + money(r.actualTotal) + '</b></td></tr>' : '') + '</table></div>' +
     '<div class="note" style="margin-top:6px">' + esc(caseText(r)) + '</div></div>';
-  if (r.report) h += '<div class="card"><h3>รายงานผลการฝึกอบรม (TR-02)</h3><div class="kv"><div>สาระสำคัญ</div><div style="white-space:pre-wrap">' + esc(r.report.summary) + '</div>' + (r.report.apply ? '<div>นำมาใช้พัฒนาศูนย์</div><div style="white-space:pre-wrap">' + esc(r.report.apply) + '</div>' : '') + (r.report.plan ? '<div>สิ่งที่จะดำเนินการต่อ</div><div style="white-space:pre-wrap">' + esc(r.report.plan) + '</div>' : '') + '<div>รูปแบบการนำเสนอ</div><div>' + (r.report.presentMode === 'own' ? 'แบบที่ 2 ใช้ไฟล์ของตนเอง' + (r.report.ownFile ? '<br><a href="' + esc(r.report.ownFile.url) + '" target="_blank">' + esc(r.report.ownFile.name) + '</a>' : '') : 'แบบที่ 1 ใช้สไลด์ของระบบ') + '</div>' + (r.report.presentMode !== 'own' && (r.report.photos || []).length ? '<div>ภาพประกอบ</div><div class="gal">' + r.report.photos.map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank"><img src="' + esc(p.url) + '" alt=""></a>'; }).join('') + '</div>' : '') + (r.report.photo ? '<div>ภาพกิจกรรม</div><div>' + linkOrText(r.report.photo) + '</div>' : '') + '<div>วุฒิบัตร</div><div>' + (r.report.certFile || (r.report.certFiles || []).length ? '<div class="cfg" id="cfView">' + (r.report.certFiles || [r.report.certFile]).slice(0, 2).map(function (x, i) { return cfTile(i, x, true); }).join('') + '</div>' : r.report.certificate ? linkOrText(r.report.certificate) : 'ไม่ได้แนบ') + '</div>' + (r.report.certBy ? '<div>รับรองโดย</div><div>' + esc(r.report.certBy) + ' (' + C.thDate(r.report.certAt) + ')</div>' : '') + (r.meeting ? '<div>ที่ประชุมศูนย์</div><div>' + esc(r.meeting.no) + ' วันที่ ' + C.thDate(r.meeting.date) + (r.transfer && r.transfer.count ? ' · ผู้เข้าร่วม ' + r.transfer.count + ' คน' : '') + (r.meeting.resolution ? '<br>มติ: ' + esc(r.meeting.resolution) : '') + '</div>' : '') + '</div></div>';
+  var canEF = r.report && (r.status === 'REPORT_CERT' || r.status === 'MEETING') && (lc(r.email) === lc(B.me) || B.isAdmin);
+  if (r.report) h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">รายงานผลการฝึกอบรม (TR-02)</h3>' + (canEF ? '<button class="btn s" id="bEditFiles" type="button">แก้ไขไฟล์แนบ</button>' : '') + '</div><div style="height:10px"></div><div class="kv"><div>สาระสำคัญ</div><div style="white-space:pre-wrap">' + esc(r.report.summary) + '</div>' + (r.report.apply ? '<div>นำมาใช้พัฒนาศูนย์</div><div style="white-space:pre-wrap">' + esc(r.report.apply) + '</div>' : '') + (r.report.plan ? '<div>สิ่งที่จะดำเนินการต่อ</div><div style="white-space:pre-wrap">' + esc(r.report.plan) + '</div>' : '') + '<div>รูปแบบการนำเสนอ</div><div>' + (r.report.presentMode === 'own' ? 'แบบที่ 2 ใช้ไฟล์ของตนเอง' + (r.report.ownFile ? '<br><a href="' + esc(r.report.ownFile.url) + '" target="_blank">' + esc(r.report.ownFile.name) + '</a>' : '') : 'แบบที่ 1 ใช้สไลด์ของระบบ') + '</div>' + (r.report.presentMode !== 'own' && (r.report.photos || []).length ? '<div>ภาพประกอบ</div><div class="gal">' + r.report.photos.map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank"><img src="' + esc(p.url) + '" alt=""></a>'; }).join('') + '</div>' : '') + (r.report.photo ? '<div>ภาพกิจกรรม</div><div>' + linkOrText(r.report.photo) + '</div>' : '') + '<div>วุฒิบัตร</div><div>' + (r.report.certFile || (r.report.certFiles || []).length ? '<div class="cfg" id="cfView">' + (r.report.certFiles || [r.report.certFile]).slice(0, 2).map(function (x, i) { return cfTile(i, x, true); }).join('') + '</div>' : r.report.certificate ? linkOrText(r.report.certificate) : 'ไม่ได้แนบ') + '</div>' + (r.report.certBy ? '<div>รับรองโดย</div><div>' + esc(r.report.certBy) + ' (' + C.thDate(r.report.certAt) + ')</div>' : '') + (r.meeting ? '<div>ที่ประชุมศูนย์</div><div>' + esc(r.meeting.no) + ' วันที่ ' + C.thDate(r.meeting.date) + (r.transfer && r.transfer.count ? ' · ผู้เข้าร่วม ' + r.transfer.count + ' คน' : '') + (r.meeting.resolution ? '<br>มติ: ' + esc(r.meeting.resolution) : '') + '</div>' : '') + '</div></div>';
   h += '<details class="more card"><summary>ประวัติการดำเนินการ (' + (r.history || []).length + ')</summary><div class="tl" style="margin-top:8px">' + (r.history || []).map(function (x) { return '<div class="e"><div class="a">' + esc(x.action) + '</div><div class="w">' + esc(x.name) + (x.position ? ' · ' + esc(x.position) : '') + ' · ' + C.thDate(x.at) + ' ' + String(x.at).slice(11, 16) + ' น.</div>' + (x.comment ? '<div style="font-size:14px">“' + esc(x.comment) + '”</div>' : '') + '</div>'; }).join('') + (r.history && r.history.length ? '' : '<div class="e">ยังไม่ได้ยื่นคำขอ</div>') + '</div></details>';
   if (d.isAdmin) h += '<div class="rmrow"><button class="lnk r" id="bRm">ลบคำขอนี้ถาวร (ผู้ดูแลระบบ)</button></div>';
   h += '</div><div class="dside">' + hd + '<div id="actBox"></div>' + approvalPanel(r, d) + '</div></div>';
   v.innerHTML = h;
   var cfv = $('#cfView'); if (cfv && r.report) cfLoad(cfv, r.id, (r.report.certFiles || [r.report.certFile]).slice(0, 2));
+  var bef = $('#bEditFiles'); if (bef) bef.onclick = function () { editReportFiles(r); };
   $('#bBack').onclick = function () { history.length > 1 ? go(B.tasks.some(function (t) { return t.id === r.id; }) ? 'tasks' : 'home') : go('home'); };
   $('#bP1').onclick = function () { printTR01(r, d); };
   if ($('#bUndo')) $('#bUndo').onclick = function () {
@@ -3855,6 +3858,52 @@ function drawCert(r) {
     next(0);
   };
 }
+
+/* v35-56 แก้ไฟล์แนบรายงานหลังส่ง: ภาพกิจกรรม และวุฒิบัตร (ย้ายภาพที่แนบผิดช่องไปเป็นวุฒิบัตรได้) */
+function editReportFiles(r) {
+  var rp = r.report || {}, sys = rp.presentMode !== 'own';
+  var PH = (rp.photos || []).slice(), CF = (Array.isArray(rp.certFiles) ? rp.certFiles : (rp.certFile ? [rp.certFile] : [])).slice(0, 2);
+  var o = modal('<h3 style="margin-top:0">แก้ไขไฟล์แนบรายงาน</h3><div id="efBody"></div><div id="efMsg"></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn" id="efSave" type="button">บันทึกการแก้ไข</button></div>', 760);
+  var draw = function () {
+    var h = '';
+    if (sys) {
+      h += '<div class="gq" style="margin-top:0">ภาพกิจกรรม ' + PH.length + ' ภาพ</div><div class="efph">' + PH.map(function (p, i) {
+        return '<div class="efi"><img src="' + esc(p.url) + '" alt=""><div class="efb">' + (CF.length < 2 ? '<button class="btn s" data-mv="' + i + '" type="button">ย้ายไปเป็นวุฒิบัตร</button>' : '') + '<button class="btn s r" data-px="' + i + '" type="button">นำออก</button></div></div>';
+      }).join('') + '</div>' + (PH.length < PH_MAX ? '<label class="btn s"><input type="file" id="efPh" accept="image/*" multiple hidden>+ เพิ่มภาพกิจกรรม</label>' : '');
+    }
+    h += '<div class="gq">วุฒิบัตร / ใบรับรอง ' + CF.length + ' จาก 2 ไฟล์</div><div class="cfg" id="efCf">' + CF.map(function (x, i) { return cfTile(i, x, false); }).join('') + '</div>' +
+      (CF.length < 2 ? '<label class="btn s"><input type="file" id="efCfIn" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>+ แนบวุฒิบัตร (ภาพหรือ PDF)</label>' : '');
+    $('#efBody', o).innerHTML = h;
+    cfLoad($('#efCf', o), r.id, CF);
+    $$('[data-cfrm]', o).forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); CF.splice(+b.dataset.cfrm, 1); draw(); }; });
+    $$('[data-px]', o).forEach(function (b) { b.onclick = function () { PH.splice(+b.dataset.px, 1); draw(); }; });
+    $$('[data-mv]', o).forEach(function (b) { b.onclick = function () { var p = PH.splice(+b.dataset.mv, 1)[0]; CF.push({ id: p.id, url: p.url, name: p.name || 'วุฒิบัตร.jpg', mime: 'image/jpeg', _ph: 1 }); draw(); }; });
+    var pi = $('#efPh', o); if (pi) pi.onchange = function () {
+      var files = [].slice.call(pi.files, 0, PH_MAX - PH.length); if (!files.length) return; busy(true);
+      files.reduce(function (pr, f) { return pr.then(function () { return resizeImage(f, IS_GAS ? 1600 : 1000, IS_GAS ? 0.85 : 0.72); }).then(function (x) { return call('uploadPhoto', r.id, x); }).then(function (p) { PH.push(p); }); }, Promise.resolve())
+        .then(function () { busy(false); draw(); }).catch(function (e) { busy(false); draw(); $('#efMsg', o).innerHTML = errBox(e); });
+    };
+    var ci = $('#efCfIn', o); if (ci) ci.onchange = function () {
+      var fs = [].slice.call(ci.files || []).slice(0, 2 - CF.length); if (!fs.length) return;
+      var bad = fs.filter(function (f) { return !/\.(pdf|jpe?g|png)$/i.test(f.name) || f.size > 10 * 1048576; })[0]; if (bad) { $('#efMsg', o).innerHTML = errBox('รองรับเฉพาะ PDF, JPG หรือ PNG ไม่เกิน 10 MB'); return; }
+      busy(true);
+      var next = function (k) {
+        if (k >= fs.length) { busy(false); draw(); return; }
+        var f = fs[k], ext = f.name.split('.').pop().toLowerCase(), mime = ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg', fr = new FileReader();
+        fr.onload = function () { var b64 = String(fr.result).split(',')[1]; call('uploadCertFile', r.id, { name: f.name, mime: mime, data: b64 }).then(function (x) { x.mime = x.mime || mime; x._b64 = b64; CF.push(x); next(k + 1); }).catch(function (e) { busy(false); draw(); $('#efMsg', o).innerHTML = errBox(e); }); };
+        fr.readAsDataURL(f);
+      };
+      next(0);
+    };
+  };
+  draw();
+  $('#efSave', o).onclick = function () {
+    busy(true);
+    call('editReportFiles', r.id, { photos: PH.map(function (p) { return { id: p.id, url: p.url, name: p.name }; }), certFiles: CF.map(function (x) { return { id: x.id, url: x.url, name: x.name, mime: x.mime }; }) })
+      .then(function () { busy(false); o.remove(); toast('บันทึกไฟล์แนบแล้ว'); refresh().then(function () { viewDetail($('#view'), r.id); }); })
+      .catch(function (e) { busy(false); $('#efMsg', o).innerHTML = errBox(e); });
+  };
+}
 /* v35-55 แสดงวุฒิบัตรเป็นภาพ หรือหน้าแรกของ PDF (ดึงไฟล์ผ่านระบบ ไม่ต้องล็อกอิน Google Drive) */
 var CFCACHE = {};
 function cfTile(i, x, ro) {
@@ -3863,6 +3912,7 @@ function cfTile(i, x, ro) {
 }
 function cfData(rid, i, x) {
   if (x._b64) return Promise.resolve({ mime: x.mime, data: x._b64 });
+  if (x._ph) { CFCACHE[x.id] = CFCACHE[x.id] || call('photoData', x.id).then(function (d) { if (!d || !d.data) throw new Error('เปิดไฟล์ไม่ได้'); return d; }); return CFCACHE[x.id]; }
   var k = x.id || (rid + '#' + i);
   CFCACHE[k] = CFCACHE[k] || call('fileData', rid, 'cert', i).then(function (d) { if (!d || !d.data) throw new Error('เปิดไฟล์ไม่ได้'); return d; });
   CFCACHE[k].catch(function () { delete CFCACHE[k]; });
